@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - IE LOGS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 20px;
+            color: white !important;
+        }
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            min-height: calc(100vh - 60px);
+            padding: 20px 0;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: #f0f0f0;
+            border-left-color: #667eea;
+            color: #667eea;
+        }
+        .main-content {
+            padding: 30px;
+        }
+        .welcome-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .welcome-section h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .welcome-section p {
+            color: #666;
+            margin: 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn-action {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-card p {
+            color: #666;
+            font-size: 14px;
+        }
+        .logs-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .logs-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .table {
+            margin: 0;
+        }
+        .table thead {
+            background-color: #f8f9fa;
+        }
+        .table thead th {
+            color: #333;
+            font-weight: 600;
+            border: none;
+        }
+        .table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+        .table tbody td {
+            vertical-align: middle;
+            color: #666;
+        }
+        .clickable-row {
+            cursor: pointer;
+        }
+        .badge-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-approve {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .badge-review {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .badge-reject {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .no-logs {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+        }
+        .dropdown-menu {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body data-user-id="{{ user_id }}">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="bi bi-graph-up"></i> IE LOGS
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle user-menu" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ user_name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row" style="min-height: calc(100vh - 60px);">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <nav class="nav flex-column">
+                    {% if user_role == 'admin' %}
+                    <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                        <i class="bi bi-house-fill"></i> Dashboard
+                    </a>
+                    {% else %}
+                    <a href="#" class="nav-link active" data-bs-toggle="pill" data-bs-target="#myProjects" role="tab">
+                        <i class="bi bi-house-fill"></i> My Projects
+                    </a>
+                    <a href="#" class="nav-link" data-bs-toggle="pill" data-bs-target="#teamProjects" role="tab">
+                        <i class="bi bi-people"></i> Team Projects
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <!-- Welcome Section -->
+                <div class="welcome-section">
+                    <h2>Welcome, {{ user_name }}! 👋</h2>
+                    <p>Track your project time efficiently with our automated system.</p>
+                    <div class="action-buttons">
+                        <a href="{{ url_for('form_page') }}" target="_blank" class="btn-action">
+                            <i class="bi bi-plus-circle"></i> New Project Entry
+                        </a>
+                    </div>
+                </div>
+
+                {% if user_role == 'admin' %}
+                <!-- ADMIN DASHBOARD -->
+                <!-- Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3 id="total-entries">0</h3>
+                        <p>Total Entries</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="total-hours">0h</h3>
+                        <p>Total Hours Logged</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="approved-count">0</h3>
+                        <p>Approved Projects</p>
+                    </div>
+                </div>
+
+                <!-- Logs Section -->
+                <div class="logs-section">
+                    <div class="d-flex justify-content-between align-items-center mb-3" style="border-bottom: 2px solid #667eea; padding-bottom: 15px;">
+                        <h3 style="margin: 0; color: #333;">All Project Entries</h3>
+                        <button class="btn btn-success" onclick="exportLogs()">
+                            <i class="bi bi-download"></i> Export
+                        </button>
+                    </div>
+
+                    <!-- Filter & Search Bar -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search..." onkeyup="filterTable()">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="statusFilter" class="form-control" onchange="filterTable()">
+                                <option value="">Filter by Status</option>
+                                <option value="Approve">Approve</option>
+                                <option value="Review">Review</option>
+                                <option value="Reject">Reject</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="userFilter" class="form-control" onchange="filterTable()">
+                                <option value="">Filter by User</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary w-100" onclick="resetFilters()">Reset</button>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Actions Bar -->
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div id="bulkActionsBar" style="display: none; padding: 10px; background-color: #f0f0f0; border-radius: 5px;">
+                                <span id="selectedCount" style="margin-right: 15px; font-weight: bold;">0 selected</span>
+                                <button class="btn btn-danger btn-sm" onclick="bulkDelete()">
+                                    <i class="bi bi-trash"></i> Delete Selected
+                                </button>
+                                <button class="btn btn-secondary btn-sm" onclick="clearSelection()">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if logs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="projectsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()"></th>
+                                    <th>Application #</th>
+                                    <th>Account Name</th>
+                                    <th>Project Court</th>
+                                    <th>Reviewed By</th>
+                                    <th>Status</th>
+                                    <th>Stage</th>
+                                    <th>Total Time</th>
+                                    <th>Date</th>
+                                    <th>Created By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr class="clickable-row" data-log-id="{{ log[0] }}" onclick="openProjectDetail(this.dataset.logId, event)">
+                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="project-checkbox" data-log-id="{{ log[0] }}" onchange="updateBulkActionBar()"></td>
+                                    <td><strong>{{ log[2] }}</strong></td>
+                                    <td>{{ log[3] }}</td>
+                                    <td>{{ log[4] or '-' }}</td>
+                                    <td>{{ log[5] or '-' }}</td>
+                                    <td>
+                                        {% if log[6] == 'Approve' %}
+                                        <span class="badge-status badge-approve">{{ log[6] }}</span>
+                                        {% elif log[6] == 'Review' %}
+                                        <span class="badge-status badge-review">{{ log[6] }}</span>
+                                        {% elif log[6] == 'Reject' %}
+                                        <span class="badge-status badge-reject">{{ log[6] }}</span>
+                                        {% else %}
+                                        <span class="badge-status">{{ log[6] }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log[7] == 'Completed' %}
+                                        <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'InProgress' %}
+                                        <span class="badge badge-info">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Started' %}
+                                        <span class="badge" style="background-color: #fd7e14; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Approve' %}
+                                        <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Review' %}
+                                        <span class="badge badge-info">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Reject' %}
+                                        <span class="badge badge-danger">{{ log[7] }}</span>
+                                        {% else %}
+                                        <span class="badge badge-secondary">{{ log[7] }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log[8] or '-' }} min</td>
+                                    <td>{{ log[9].strftime('%Y-%m-%d %H:%M') if log[9] else '-' }}</td>
+                                    <td>{{ log[10] or '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="no-logs">
+                        <i class="bi bi-inbox" style="font-size: 48px; color: #ddd;"></i>
+                        <p>No project entries yet. <a href="{{ url_for('form_page') }}">Create one now!</a></p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% else %}
+                <!-- REGULAR USER DUAL DASHBOARD -->
+                <div class="tab-content">
+                    <!-- My Projects Tab -->
+                    <div class="tab-pane fade show active" id="myProjects" role="tabpanel">
+                        <div class="logs-section">
+                            <h3><i class="bi bi-person-check"></i> My Projects</h3>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <input type="text" id="mySearchInput" class="form-control" placeholder="Search..." onkeyup="filterMyProjects()">
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="myStatusFilter" class="form-control" onchange="filterMyProjects()">
+                                        <option value="">Filter by Status</option>
+                                        <option value="Approve">Approve</option>
+                                        <option value="Review">Review</option>
+                                        <option value="Reject">Reject</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-secondary w-100" onclick="resetMyFilters()">Reset</button>
+                                </div>
+                            </div>
+
+                            {% if logs %}
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="myProjectsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Application #</th>
+                                            <th>Account Name</th>
+                                            <th>Project Court</th>
+                                            <th>Reviewed By</th>
+                                            <th>Status</th>
+                                            <th>Stage</th>
+                                            <th>Total Time</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for log in logs %}
+                                        <tr class="clickable-row" data-log-id="{{ log[0] }}" onclick="openProjectDetail(this.dataset.logId, event)">
+                                            <td><strong>{{ log[2] }}</strong></td>
+                                            <td>{{ log[3] }}</td>
+                                            <td>{{ log[4] or '-' }}</td>
+                                            <td>{{ log[5] or '-' }}</td>
+                                            <td>
+                                                {% if log[6] == 'Approve' %}
+                                                <span class="badge-status badge-approve">{{ log[6] }}</span>
+                                                {% elif log[6] == 'Review' %}
+                                                <span class="badge-status badge-review">{{ log[6] }}</span>
+                                                {% elif log[6] == 'Reject' %}
+                                                <span class="badge-status badge-reject">{{ log[6] }}</span>
+                                                {% else %}
+                                                <span class="badge-status">{{ log[6] }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if log[7] == 'Completed' %}
+                                                <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'InProgress' %}
+                                                <span class="badge badge-info">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Started' %}
+                                                <span class="badge" style="background-color: #fd7e14; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Approve' %}
+                                                <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Review' %}
+                                                <span class="badge badge-info">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Reject' %}
+                                                <span class="badge badge-danger">{{ log[7] }}</span>
+                                                {% else %}
+                                                <span class="badge badge-secondary">{{ log[7] }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ log[8] or '-' }} min</td>
+                                            <td>{{ log[9].strftime('%Y-%m-%d %H:%M') if log[9] else '-' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="no-logs">
+                                <p>No projects yet. <a href="{{ url_for('form_page') }}">Create one now!</a></p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Team Projects Tab -->
+                    <div class="tab-pane fade" id="teamProjects" role="tabpanel">
+                        <div class="logs-section">
+                            <h3><i class="bi bi-people"></i> Team Projects</h3>
+
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <input type="text" id="teamSearchInput" class="form-control" placeholder="Search..." onkeyup="filterTeamProjects()">
+                                </div>
+                                <div class="col-md-2">
+                                    <select id="teamStatusFilter" class="form-control" onchange="filterTeamProjects()">
+                                        <option value="">Filter by Status</option>
+                                        <option value="Approve">Approve</option>
+                                        <option value="Review">Review</option>
+                                        <option value="Reject">Reject</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <select id="teamUserFilter" class="form-control" onchange="filterTeamProjects()">
+                                        <option value="">Filter by User</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-secondary w-100" onclick="resetTeamFilters()">Reset</button>
+                                </div>
+                            </div>
+
+                            <div id="teamProjectsContainer"></div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Log Details Modal -->
+    <div class="modal fade" id="logDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl" style="max-width: 90%;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Project Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="logDetailsContent" style="max-height: 80vh; overflow-y: auto;">
+                    <div class="spinner-border"></div>
+                </div>
+                <div class="modal-footer" id="modalFooter">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openProjectDetail(logId, event) {
+            if (event) event.preventDefault();
+            viewLog(logId);
+        }
+
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.project-checkbox');
+            const selectAll = document.getElementById('selectAllCheckbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+            updateBulkActionBar();
+        }
+
+        function updateBulkActionBar() {
+            const checkboxes = document.querySelectorAll('.project-checkbox:checked');
+            const bulkActionsBar = document.getElementById('bulkActionsBar');
+            if (checkboxes.length > 0) {
+                bulkActionsBar.style.display = 'block';
+                document.getElementById('selectedCount').textContent = checkboxes.length + ' selected';
+            } else {
+                bulkActionsBar.style.display = 'none';
+            }
+        }
+
+        function clearSelection() {
+            document.querySelectorAll('.project-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('selectAllCheckbox').checked = false;
+            updateBulkActionBar();
+        }
+
+        function bulkDelete() {
+            const checkboxes = document.querySelectorAll('.project-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert('Please select projects to delete');
+                return;
+            }
+            if (confirm(`Delete ${checkboxes.length} projects?`)) {
+                const logIds = Array.from(checkboxes).map(cb => cb.dataset.logId);
+                Promise.all(logIds.map(id => 
+                    fetch(`/api/delete-log/${id}`, { method: 'DELETE' }).then(r => r.json())
+                )).then(() => {
+                    alert('Deleted successfully');
+                    location.reload();
+                }).catch(error => alert('Error: ' + error.message));
+            }
+        }
+
+        function filterTable() {
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const userFilter = document.getElementById('userFilter').value;
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+
+            rows.forEach(row => {
+                let appNum = row.cells[1].textContent.toLowerCase();
+                let accountName = row.cells[2].textContent.toLowerCase();
+                let status = row.cells[5].textContent.toLowerCase();
+                let createdBy = row.cells[8].textContent.toLowerCase();
+
+                let searchMatch = appNum.includes(searchInput) || accountName.includes(searchInput);
+                let statusMatch = !statusFilter || status.includes(statusFilter.toLowerCase());
+                let userMatch = !userFilter || createdBy.includes(userFilter.toLowerCase());
+
+                row.style.display = (searchMatch && statusMatch && userMatch) ? '' : 'none';
+            });
+            updateStats();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('userFilter').value = '';
+            clearSelection();
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => row.style.display = '');
+            updateStats();
+        }
+
+        function filterMyProjects() {
+            const searchInput = document.getElementById('mySearchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('myStatusFilter').value;
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => {
+                let appNum = row.cells[0].textContent.toLowerCase();
+                let accountName = row.cells[1].textContent.toLowerCase();
+                let status = row.cells[4].textContent.toLowerCase();
+                let searchMatch = appNum.includes(searchInput) || accountName.includes(searchInput);
+                let statusMatch = !statusFilter || status.includes(statusFilter.toLowerCase());
+                row.style.display = (searchMatch && statusMatch) ? '' : 'none';
+            });
+        }
+
+        function resetMyFilters() {
+            document.getElementById('mySearchInput').value = '';
+            document.getElementById('myStatusFilter').value = '';
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => row.style.display = '');
+        }
+
+        function loadTeamProjects() {
+            fetch('/api/get-team-projects')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        displayTeamProjects(data.data);
+                        populateTeamUserFilter(data.data);
+                    }
+                });
+        }
+
+        function displayTeamProjects(projects, searchInput = '', statusFilter = '', userFilter = '') {
+            let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr>';
+            html += '<th>Application #</th><th>Account Name</th><th>Project Court</th><th>Reviewed By</th>';
+            html += '<th>Status</th><th>Stage</th><th>Total Time</th><th>Date</th><th>Created By</th></tr></thead><tbody>';
+
+            projects.forEach(log => {
+                let appNum = log.application_number.toLowerCase();
+                let accountName = log.account_name.toLowerCase();
+                let status = (log.status || '').toLowerCase();
+                let createdBy = (log.created_by_name || '').toLowerCase();
+
+                let searchMatch = !searchInput || appNum.includes(searchInput) || accountName.includes(searchInput);
+                let statusMatch = !statusFilter || status.includes(statusFilter.toLowerCase());
+                let userMatch = !userFilter || createdBy.includes(userFilter.toLowerCase());
+
+                if (searchMatch && statusMatch && userMatch) {
+                    let statusBadgeClass = log.status === 'Approve' ? 'badge-approve' : (log.status === 'Review' ? 'badge-review' : 'badge-reject');
+                    let stageBadgeHtml;
+                    if (log.stage === 'Completed') stageBadgeHtml = '<span class="badge" style="background-color: #0d6efd; color: white;">Completed</span>';
+                    else if (log.stage === 'InProgress') stageBadgeHtml = '<span class="badge badge-info">InProgress</span>';
+                    else if (log.stage === 'Started') stageBadgeHtml = '<span class="badge" style="background-color: #fd7e14; color: white;">Started</span>';
+                    else if (log.stage === 'Approve') stageBadgeHtml = '<span class="badge" style="background-color: #0d6efd; color: white;">Approve</span>';
+                    else if (log.stage === 'Review') stageBadgeHtml = '<span class="badge badge-info">Review</span>';
+                    else if (log.stage === 'Reject') stageBadgeHtml = '<span class="badge badge-danger">Reject</span>';
+                    else stageBadgeHtml = '<span class="badge badge-secondary">Unknown</span>';
+                    
+                    html += `<tr class="clickable-row" data-log-id="${log.id}" onclick="viewTeamLog(this.dataset.logId)">
+                        <td><strong>${log.application_number}</strong></td>
+                        <td>${log.account_name}</td>
+                        <td>${log.project_court || '-'}</td>
+                        <td>${log.reviewer || '-'}</td>
+                        <td><span class="badge-status ${statusBadgeClass}">${log.status}</span></td>
+                        <td>${stageBadgeHtml}</td>
+                        <td>${log.total_time || '-'} min</td>
+                        <td>${log.created_date}</td>
+                        <td>${log.created_by_name || '-'}</td>
+                    </tr>`;
+                }
+            });
+
+            html += '</tbody></table></div>';
+            document.getElementById('teamProjectsContainer').innerHTML = html;
+        }
+
+        function filterTeamProjects() {
+            const searchInput = document.getElementById('teamSearchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('teamStatusFilter').value;
+            const userFilter = document.getElementById('teamUserFilter').value;
+
+            fetch('/api/get-team-projects')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        displayTeamProjects(data.data, searchInput, statusFilter, userFilter);
+                    }
+                });
+        }
+
+        function resetTeamFilters() {
+            document.getElementById('teamSearchInput').value = '';
+            document.getElementById('teamStatusFilter').value = '';
+            document.getElementById('teamUserFilter').value = '';
+            loadTeamProjects();
+        }
+
+        function populateTeamUserFilter(projects) {
+            const users = [...new Set(projects.map(p => p.created_by_name))].filter(u => u);
+            const select = document.getElementById('teamUserFilter');
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Filter by User</option>';
+            users.forEach(user => {
+                select.innerHTML += `<option value="${user}">${user}</option>`;
+            });
+            select.value = currentValue;
+        }
+
+        function viewTeamLog(logId) {
+            fetch(`/api/get-team-project-detail/${logId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const modal = new bootstrap.Modal(document.getElementById('logDetailsModal'));
+                        modal.show();
+                        
+                        // Load lookup data for dropdowns
+                        fetch('/api/lookup-data')
+                            .then(r => r.json())
+                            .then(lookupData => {
+                                if (lookupData.success) {
+                                    // Check if user owns this team project
+                                    const currentUserId = parseInt(document.body.dataset.userId || '0');
+                                    const logOwnerId = data.data.created_by;
+                                    const isAdmin = document.getElementById('projectsTable') !== null;
+                                    
+                                    // Users can edit their own projects even in team dashboard
+                                    const canEdit = !isAdmin && (currentUserId === logOwnerId);
+                                    
+                                    displayLogDetails(data.data, canEdit, lookupData.data, isAdmin);
+                                } else {
+                                    displayLogDetails(data.data, false, {}, false);
+                                }
+                            });
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+
+        function viewLog(logId) {
+            if (!logId) return;
+            const modal = new bootstrap.Modal(document.getElementById('logDetailsModal'));
+            modal.show();
+            
+            fetch(`/api/get-log/${logId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        // Check if admin by looking for projectsTable (admin view)
+                        const isAdmin = document.getElementById('projectsTable') !== null;
+                        
+                        // Load lookup data first
+                        fetch('/api/lookup-data')
+                            .then(r => r.json())
+                            .then(lookupData => {
+                                if (lookupData.success) {
+                                    // Determine edit permission: admin can edit all, users can edit their own
+                                    const currentUserId = parseInt(document.body.dataset.userId || '0');
+                                    const logOwnerId = data.data.created_by;
+                                    const canEdit = isAdmin || (currentUserId === logOwnerId);
+                                    
+                                    displayLogDetails(data.data, canEdit, lookupData.data, isAdmin);
+                                } else {
+                                    displayLogDetails(data.data, false, {}, isAdmin);
+                                }
+                            });
+                    } else {
+                        document.getElementById('logDetailsContent').innerHTML = 
+                            `<div class="alert alert-danger">Error: ${data.error}</div>`;
+                    }
+                });
+        }
+
+        function displayLogDetails(log, canEdit = false, lookupData = {}, isAdmin = false) {
+            // Determine stage badge
+            const isDraft = !log.end_time || log.end_time === 'None' || log.end_time === 'null' || log.end_time === null;
+            let stageBadge = '';
+            if (isDraft) {
+                stageBadge = '<span class="badge" style="background-color: #fd7e14; color: white; margin-left: 10px;">Started</span>';
+            } else {
+                stageBadge = '<span class="badge" style="background-color: #0d6efd; color: white; margin-left: 10px;">Completed</span>';
+            }
+            
+            // Update modal title with stage badge
+            document.getElementById('modalTitle').innerHTML = `Project Details ${stageBadge}`;
+            
+            // Build dropdown options
+            let courtOptions = '<option value="">-- Select Court --</option>';
+            if (lookupData.courts) {
+                lookupData.courts.forEach(court => {
+                    courtOptions += `<option value="${court.id}" ${court.id === log.project_court_id ? 'selected' : ''}>${court.name}</option>`;
+                });
+            }
+
+            let reviewerOptions = '<option value="">-- Select Reviewer --</option>';
+            if (lookupData.reviewers) {
+                lookupData.reviewers.forEach(reviewer => {
+                    reviewerOptions += `<option value="${reviewer.id}" ${reviewer.id === log.reviewer_id ? 'selected' : ''}>${reviewer.name}</option>`;
+                });
+            }
+
+            let statusOptions = '<option value="">-- Select Status --</option>';
+            if (lookupData.statuses) {
+                lookupData.statuses.forEach(status => {
+                    statusOptions += `<option value="${status.id}" ${status.id === log.project_status_id ? 'selected' : ''}>${status.name}</option>`;
+                });
+            }
+
+            // Time fields: only editable for admin
+            const timeReadonly = canEdit && isAdmin ? '' : 'readonly';
+
+            let html = `
+                <div style="padding: 20px;">
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Application Number:</strong></label>
+                            <input type="text" class="form-control" id="edit_application_number" value="${log.application_number}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Account Name:</strong></label>
+                            <input type="text" class="form-control" id="edit_account_name" value="${log.account_name}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Project Court:</strong></label>
+                            <select class="form-control" id="edit_project_court_id" ${canEdit ? '' : 'disabled'}>${courtOptions}</select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Reviewer:</strong></label>
+                            <select class="form-control" id="edit_reviewer_id" ${canEdit ? '' : 'disabled'}>${reviewerOptions}</select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Status:</strong></label>
+                            <select class="form-control" id="edit_project_status_id" ${canEdit ? '' : 'disabled'}>${statusOptions}</select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Completed Date:</strong></label>
+                            <input type="text" class="form-control" id="edit_completed_date" value="${log.completed_date}" readonly>
+                        </div>
+                    </div>
+
+                    <hr>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label><strong>Start Time:</strong></label>
+                            <input type="text" class="form-control" id="edit_start_time" value="${log.start_time}" ${timeReadonly}>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label><strong>End Time:</strong></label>
+                            <input type="text" class="form-control" id="edit_end_time" value="${log.end_time}" ${timeReadonly}>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label><strong>Total Time:</strong></label>
+                            <input type="text" class="form-control" id="edit_total_time" value="${log.total_time || ''} min" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Third Party Salesforce:</strong></label>
+                            <select class="form-control" id="edit_third_party" ${canEdit ? '' : 'disabled'}>
+                                <option value="NO" ${log.third_party_salesforce === 'NO' ? 'selected' : ''}>NO</option>
+                                <option value="YES" ${log.third_party_salesforce === 'YES' ? 'selected' : ''}>YES</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Partner Installer Account:</strong></label>
+                            <input type="text" class="form-control" id="edit_partner_account" value="${log.partner_installer_account || ''}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>New Learning:</strong></label>
+                            <select class="form-control" id="edit_new_learning" ${canEdit ? '' : 'disabled'}>
+                                <option value="No" ${!log.is_new_learning ? 'selected' : ''}>No</option>
+                                <option value="Yes" ${log.is_new_learning ? 'selected' : ''}>Yes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Created Date:</strong></label>
+                            <input type="text" class="form-control" id="edit_created_date" value="${log.created_date}" readonly>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Comments:</strong></label>
+                            <textarea class="form-control" id="edit_comments" rows="4" ${canEdit ? '' : 'readonly'}>${log.comments || ''}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Content:</strong></label>
+                            <textarea class="form-control" id="edit_content" rows="4" ${canEdit ? '' : 'readonly'}>${log.content || ''}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Created By:</strong></label>
+                            <input type="text" class="form-control" id="edit_created_by" value="${log.created_by_name || ''}" readonly>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="edit_log_id" value="${log.id}">
+                </div>
+            `;
+            document.getElementById('logDetailsContent').innerHTML = html;
+
+            // Update modal footer with buttons
+            let footerHtml = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>';
+            
+            // Note: isDraft already defined above for the stage badge
+            
+            console.log('Project Status:', {
+                isDraft: isDraft,
+                end_time: log.end_time,
+                status: log.status,
+                canEdit: canEdit,
+                isAdmin: isAdmin
+            });
+            
+            if (canEdit && isAdmin) {
+                // Admin: Show Delete + Save + Submit ONLY if draft
+                let submitBtn = isDraft ? '<button type="button" class="btn btn-success" onclick="submitProjectFromModal()">Submit Entry</button>' : '';
+                
+                footerHtml = `
+                    <button type="button" class="btn btn-danger" onclick="deleteProjectFromModal()">Delete Project</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    ${submitBtn}
+                    <button type="button" class="btn btn-primary" onclick="saveProjectChanges()">Save Changes</button>
+                `;
+            } else if (canEdit && !isAdmin) {
+                // User editing own project: Show Save + Submit ONLY if draft
+                let submitBtn = isDraft ? '<button type="button" class="btn btn-success" onclick="submitProjectFromModal()">Submit Entry</button>' : '';
+                
+                footerHtml = `
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    ${submitBtn}
+                    <button type="button" class="btn btn-primary" onclick="saveProjectChanges()">Save Changes</button>
+                `;
+            }
+            document.getElementById('modalFooter').innerHTML = footerHtml;
+        }
+
+        function saveProjectChanges() {
+            const logId = document.getElementById('edit_log_id').value;
+            const updatedData = {
+                application_number: document.getElementById('edit_application_number').value,
+                account_name: document.getElementById('edit_account_name').value,
+                project_court_id: parseInt(document.getElementById('edit_project_court_id').value) || 0,
+                reviewer_id: parseInt(document.getElementById('edit_reviewer_id').value) || 0,
+                project_status_id: parseInt(document.getElementById('edit_project_status_id').value) || 0,
+                third_party_salesforce: document.getElementById('edit_third_party').value,
+                partner_installer_account: document.getElementById('edit_partner_account').value,
+                is_new_learning: document.getElementById('edit_new_learning').value === 'Yes',
+                comments: document.getElementById('edit_comments').value,
+                content: document.getElementById('edit_content').value
+            };
+
+            // Include time fields if they're not readonly (admin only)
+            const startTimeField = document.getElementById('edit_start_time');
+            const endTimeField = document.getElementById('edit_end_time');
+            
+            if (!startTimeField.hasAttribute('readonly')) {
+                updatedData.start_time = startTimeField.value;
+            }
+            if (!endTimeField.hasAttribute('readonly')) {
+                updatedData.end_time = endTimeField.value;
+            }
+
+            fetch(`/api/update-log/${logId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedData)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Project saved successfully');
+                    bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => {
+                alert('Error updating project: ' + err);
+            });
+        }
+
+        function submitProjectFromModal() {
+            const logId = document.getElementById('edit_log_id').value;
+            
+            if (confirm('Are you sure you want to submit this project entry?')) {
+                // Gather all project data for submission
+                const updatedData = {
+                    log_id: parseInt(logId),  // IMPORTANT: Pass log_id so submit-log will UPDATE, not INSERT
+                    completed_date: document.getElementById('edit_completed_date').value,
+                    application_number: document.getElementById('edit_application_number').value,
+                    account_name: document.getElementById('edit_account_name').value,
+                    project_court_id: parseInt(document.getElementById('edit_project_court_id').value) || 0,
+                    reviewer_id: parseInt(document.getElementById('edit_reviewer_id').value) || 0,
+                    project_status_id: parseInt(document.getElementById('edit_project_status_id').value) || 0,
+                    third_party_salesforce: document.getElementById('edit_third_party').value,
+                    partner_installer_account: document.getElementById('edit_partner_account').value,
+                    is_new_learning: document.getElementById('edit_new_learning').value === 'Yes',
+                    comments: document.getElementById('edit_comments').value,
+                    content: document.getElementById('edit_content').value
+                };
+
+                // ALWAYS include time fields - required for submission
+                const startTimeField = document.getElementById('edit_start_time');
+                const endTimeField = document.getElementById('edit_end_time');
+                
+                // Always include start_time - it's required
+                if (startTimeField) {
+                    updatedData.start_time = startTimeField.value;
+                }
+                
+                // Include end_time if available
+                if (endTimeField && endTimeField.value) {
+                    updatedData.end_time = endTimeField.value;
+                }
+
+                console.log('Submitting project with data:', updatedData);
+
+                // Call the submit endpoint
+                fetch('/api/submit-log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedData)
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Project submitted successfully');
+                        bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (data.error || 'Failed to submit'));
+                    }
+                })
+                .catch(err => {
+                    alert('Error submitting project: ' + err.message);
+                });
+            }
+        }
+
+        function deleteProjectFromModal() {
+            const logId = document.getElementById('edit_log_id').value;
+            if (confirm('Are you sure you want to delete this project?')) {
+                fetch(`/api/delete-log/${logId}`, {
+                    method: 'DELETE'
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Project deleted successfully');
+                        bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => {
+                    alert('Error deleting project: ' + err);
+                });
+            }
+        }
+
+        function exportLogs() {
+            alert('Export feature - Coming soon');
+        }
+
+        function updateStats() {
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            let visibleCount = 0, totalMinutes = 0, approvedCount = 0;
+            table.querySelectorAll('tbody tr').forEach(row => {
+                if (row.style.display !== 'none') {
+                    visibleCount++;
+                    let minutes = parseInt(row.cells[6].textContent) || 0;
+                    totalMinutes += minutes;
+                    if (row.cells[5].textContent.includes('Approve')) approvedCount++;
+                }
+            });
+            document.getElementById('total-entries').textContent = visibleCount;
+            document.getElementById('total-hours').textContent = (totalMinutes / 60).toFixed(1) + 'h';
+            document.getElementById('approved-count').textContent = approvedCount;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.getElementById('projectsTable');
+            if (table) {
+                let users = new Set();
+                table.querySelectorAll('tbody tr').forEach(row => {
+                    let user = row.cells[8].textContent;
+                    if (user) users.add(user);
+                });
+                const userFilter = document.getElementById('userFilter');
+                if (userFilter) {
+                    users.forEach(user => {
+                        let option = document.createElement('option');
+                        option.value = user;
+                        option.textContent = user;
+                        userFilter.appendChild(option);
+                    });
+                }
+                updateStats();
+            } else {
+                loadTeamProjects();
+            }
+        });
+    </script>
+</body>
+</html>

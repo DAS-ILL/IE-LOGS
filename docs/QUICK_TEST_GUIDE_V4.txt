@@ -1,0 +1,76 @@
+# QUICK TEST GUIDE - DEPLOYMENT V4
+
+## WHAT'S FIXED
+✅ ReviewerID NULL error → Auto-selects first active reviewer  
+✅ ProjectStatusID NULL error → Auto-selects first active status  
+✅ AccountName NULL error → Defaults to 'TBD'  
+✅ CompletedDate NULL error → Defaults to today's date  
+✅ Total Time "-min" error → Simplified calculation (should now show "3h 30m" instead of "-min")  
+✅ Completed Date IST timezone → Improved PST conversion  
+
+---
+
+## HOW TO TEST
+
+### 1. TEST TOTAL TIME (MOST CRITICAL)
+```
+Open: http://192.168.0.223:5000/
+1. Clear the form (Refresh page)
+2. Enter start time: 2:00 PM (14:00)
+3. Enter end time: 5:30 PM (17:30)
+4. Total Time should show: "3h 30m"
+   - If it shows: "-min" → STILL BROKEN ❌
+   - If it shows: "3h 30m" → FIXED ✅
+5. Open F12 Console to see calculation logs
+```
+
+### 2. TEST NULL CONSTRAINT FIXES
+```
+1. Click "Save Draft"
+2. DON'T select a reviewer
+3. DON'T select a status
+4. DON'T enter account name
+5. DON'T set completed date (if optional)
+6. Click "Save Draft"
+   - If it saves without error → FIXED ✅
+   - If you get NULL error → STILL BROKEN ❌
+```
+
+### 3. TEST TIMEZONE
+```
+1. If you're in PST timezone:
+   - Today's date should show correctly (not 13 hours ahead)
+   - Click "Set to PST" button
+   - Completed Date should update to today's PST date
+```
+
+---
+
+## WHAT TO CHECK IN CONSOLE (F12)
+
+When you enter times, console should show:
+```
+=== CALCULATE TOTAL TIME ===
+START TIME VALUE: 2025-11-10T14:00
+END TIME VALUE: 2025-11-10T17:30
+START DATE OBJ: Mon Nov 10 2025 14:00:00 GMT...
+END DATE OBJ: Mon Nov 10 2025 17:30:00 GMT...
+DIFF IN MS: 12600000
+DIFF IN MINUTES: 210
+RESULT: 3h 30m
+=== END CALCULATION ===
+```
+
+If you see **NEGATIVE** DIFF IN MS or minutes → Time calculation still broken
+
+---
+
+## FILES DEPLOYED
+- `/var/www/ie_logs/app.py` - Backend fixes
+- `/var/www/ie_logs/templates/form.html` - Frontend fixes
+- Service restarted: 16:27 IST
+
+## SERVICE STATUS
+✅ Running on port 5000
+✅ 4 workers active
+✅ No startup errors

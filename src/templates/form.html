@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Project Entry - IE LOGS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 20px;
+            color: white !important;
+        }
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            min-height: calc(100vh - 60px);
+            padding: 20px 0;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: #f0f0f0;
+            border-left-color: #667eea;
+            color: #667eea;
+        }
+        .main-content {
+            padding: 30px;
+        }
+        .form-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .form-section h2 {
+            color: #333;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 15px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .form-control, .form-select {
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .time-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .time-field {
+            flex: 1;
+        }
+        .btn-section {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        .btn-save {
+            background: #ffc107;
+            border: none;
+            color: #333;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-save:hover {
+            background: #ffb300;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+        }
+        .btn-reset {
+            background: #e0e0e0;
+            border: none;
+            color: #333;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-reset:hover {
+            background: #d0d0d0;
+        }
+        .alert {
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .section-divider {
+            margin: 30px 0;
+            padding: 20px 0;
+            border-top: 2px solid #e0e0e0;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .required {
+            color: red;
+        }
+        .loading-spinner {
+            display: none;
+            color: white;
+            margin-left: 10px;
+        }
+        /* Status Progress Bar Styles */
+        .status-progress-container {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 25px 20px;
+            margin-bottom: 30px;
+            border: 2px solid #e0e0e0;
+        }
+        .status-progress-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+        .status-progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 22px;
+            left: 15%;
+            right: 15%;
+            height: 3px;
+            background: linear-gradient(to right, #66bb6a 0%, #66bb6a var(--progress-percent, 0%), #e0e0e0 var(--progress-percent, 0%), #e0e0e0 100%);
+            z-index: 0;
+            transition: background 0.3s ease;
+        }
+        .status-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+        .status-dot {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            border: 3px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #333;
+            transition: all 0.3s ease;
+            font-size: 11px;
+            position: relative;
+            text-align: center;
+            padding: 5px;
+            flex-direction: column;
+        }
+        .status-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: inherit;
+            text-align: center;
+            transition: all 0.3s ease;
+            max-width: 60px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            line-height: 1.2;
+        }
+        /* Active/Current Stage Styling */
+        .status-stage.active .status-dot {
+            background: #ffeb3b;
+            border-color: #fbc02d;
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.5);
+            transform: scale(1.1);
+            color: #f57f17;
+        }
+        .status-stage.active .status-label {
+            color: #f57f17;
+            font-weight: 700;
+        }
+        /* Completed Stage Styling */
+        .status-stage.completed .status-dot {
+            background: #66bb6a;
+            border-color: #43a047;
+            box-shadow: 0 0 10px rgba(102, 187, 106, 0.5);
+            color: white;
+        }
+        .status-stage.completed .status-label {
+            color: white;
+            font-weight: 700;
+        }
+        /* Not Started/Pending Stage Styling */
+        .status-stage.pending .status-dot {
+            background: #90caf9;
+            border-color: #42a5f5;
+            color: #1565c0;
+        }
+        .status-stage.pending .status-label {
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="bi bi-graph-up"></i> IE LOGS
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ user_name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row" style="min-height: calc(100vh - 60px);">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <nav class="nav flex-column">
+                    <a href="{{ url_for('dashboard') }}" class="nav-link">
+                        <i class="bi bi-house-fill"></i> Dashboard
+                    </a>
+                    <a href="{{ url_for('form_page') }}" class="nav-link active">
+                        <i class="bi bi-plus-square"></i> New Entry
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <div class="form-section">
+                    <h2><i class="bi bi-plus-circle"></i> New Project Entry</h2>
+
+                    <!-- Status Progress Bar -->
+                    <div class="status-progress-container">
+                        <div class="status-progress-bar">
+                            <div class="status-stage pending" id="status-stage-started">
+                                <div class="status-dot"></div>
+                                <div class="status-label">Started</div>
+                            </div>
+                            <div class="status-stage pending" id="status-stage-inprogress" style="display: none;">
+                                <div class="status-dot"></div>
+                                <div class="status-label">In Progress</div>
+                            </div>
+                            <div class="status-stage pending" id="status-stage-completed">
+                                <div class="status-dot"></div>
+                                <div class="status-label">Completed</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="successAlert" class="alert alert-success alert-dismissible fade show" style="display: none;">
+                        Project entry submitted successfully!
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <div id="errorAlert" class="alert alert-danger alert-dismissible fade show" style="display: none;">
+                        <span id="errorMessage"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <form id="projectForm" method="POST" onsubmit="return submitForm(event)">
+                        <!-- Basic Information Section -->
+                        <div class="section-title">Basic Information</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="completedDate" class="form-label">Completed Date <span class="required">*</span></label>
+                                <input type="date" class="form-control" id="completedDate" name="completed_date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="applicationNumber" class="form-label">Application # <span class="required">*</span></label>
+                                <input type="text" class="form-control" id="applicationNumber" name="application_number" placeholder="e.g., APP-001" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="accountName" class="form-label">Account Name <span class="required">*</span></label>
+                                <input type="text" class="form-control" id="accountName" name="account_name" placeholder="Enter account name" required>
+                            </div>
+                        </div>
+
+                        <!-- Project Details Section -->
+                        <div class="section-divider"></div>
+                        <div class="section-title">Project Details</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="projectCourt" class="form-label">Project Court <span class="required">*</span></label>
+                                <select class="form-select" id="projectCourt" name="project_court_id" required>
+                                    <option value="">Select Project Court</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="reviewedBy" class="form-label">Reviewed By <span class="required">*</span></label>
+                                <select class="form-select" id="reviewedBy" name="reviewer_id" required>
+                                    <option value="">Select Reviewer</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="projectStatus" class="form-label">Project Status <span class="required">*</span></label>
+                                <select class="form-select" id="projectStatus" name="project_status_id" required>
+                                    <option value="">Select Status</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Time Tracking Section -->
+                        <div class="section-divider"></div>
+                        <div class="section-title">Time Tracking (MST Timezone)</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="startTime" class="form-label">Start Time (MST) <span class="required">*</span></label>
+                                <div class="input-group">
+                                    <input type="datetime-local" class="form-control" id="startTime" name="start_time" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="startTimePicker" style="display:none;" title="Pick start time">
+                                        <i class="bi bi-clock"></i>
+                                    </button>
+                                </div>
+                                <small class="form-text text-muted" id="startTimeHint">Auto-filled when Application # is entered</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="endTime" class="form-label">End Time (MST) <span class="required" id="endTimeRequired">*</span></label>
+                                <div class="input-group">
+                                    <input type="datetime-local" class="form-control" id="endTime" name="end_time">
+                                    <button type="button" class="btn btn-outline-secondary" id="endTimePicker" style="display:none;" title="Pick end time">
+                                        <i class="bi bi-clock"></i>
+                                    </button>
+                                </div>
+                                <small class="form-text text-muted" id="endTimeHint"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Total Time</label>
+                            <input type="text" class="form-control" id="totalTime" placeholder="Auto-calculated" disabled>
+                        </div>
+
+                        <!-- Additional Information Section -->
+                        <div class="section-divider"></div>
+                        <div class="section-title">Additional Information</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="partnerAccount" class="form-label">Partner Installer Account</label>
+                                <input type="text" class="form-control" id="partnerAccount" name="partner_installer_account" placeholder="Enter partner account">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="thirdPartySalesforce" class="form-label">Third Party - Salesforce</label>
+                                <select class="form-select" id="thirdPartySalesforce" name="third_party_salesforce">
+                                    <option value="NO">NO</option>
+                                    <option value="YES">YES</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Comments Section -->
+                        <div class="form-group">
+                            <label for="comments" class="form-label">Comments</label>
+                            <textarea class="form-control" id="comments" name="comments" rows="4" placeholder="Enter any additional comments or notes..."></textarea>
+                        </div>
+
+                        <!-- Content Section -->
+                        <div class="form-group">
+                            <label for="content" class="form-label">Content</label>
+                            <textarea class="form-control" id="content" name="content" rows="3" placeholder="Describe the work completed..."></textarea>
+                        </div>
+
+                        <!-- Checkboxes Section -->
+                        <div class="section-divider"></div>
+                        <div class="section-title">Additional Options</div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="isNewLearning" name="is_new_learning" value="true">
+                            <label for="isNewLearning" class="form-label" style="margin: 0;">
+                                This is new learning
+                            </label>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="btn-section">
+                            <button type="button" class="btn-save" id="saveBtn" onclick="saveFormDraft()">
+                                <i class="bi bi-download"></i> Save Draft
+                            </button>
+                            <button type="reset" class="btn-reset">Clear Form</button>
+                            <button type="submit" class="btn-submit" id="submitBtn">
+                                <i class="bi bi-check-circle"></i> Submit Entry
+                                <span class="loading-spinner" id="loadingSpinner">
+                                    <i class="spinner-border spinner-border-sm"></i>
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Get user role from session
+        const userRole = '{{ user_role }}';  // Will be 'admin' or 'user'
+        const isAdmin = userRole === 'admin';
+        const logId = '{{ log_id }}' || null;  // Check if editing existing project
+        const isEdit = '{{ is_edit }}' === 'True';  // Check if form is in edit mode
+        
+        // Track if form is currently being submitted to prevent double-submit
+        let isSubmitting = false;
+
+        // Set current date to today in PST
+        function setPSTDate() {
+            try {
+                // Get current date in MST (Phoenix, Arizona)
+                const now = new Date();
+                const mstDateString = now.toLocaleString('en-US', {
+                    timeZone: 'America/Phoenix',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                });
+                
+                // Format from "MM/DD/YYYY" to "YYYY-MM-DD"
+                const parts = mstDateString.split('/');
+                if (parts.length === 3) {
+                    const [month, day, year] = parts;
+                    const isoDate = `${year}-${month}-${day}`;
+                    document.getElementById('completedDate').value = isoDate;
+                    console.log('✓ MST Date set:', isoDate, '(from MST string:', mstDateString, ')');
+                } else {
+                    console.log('ERROR: Could not parse MST date string:', mstDateString);
+                    // Fallback: use today
+                    const today = new Date();
+                    const y = today.getFullYear();
+                    const m = String(today.getMonth() + 1).padStart(2, '0');
+                    const d = String(today.getDate()).padStart(2, '0');
+                    document.getElementById('completedDate').value = `${y}-${m}-${d}`;
+                }
+            } catch (error) {
+                console.error('ERROR in setPSTDate:', error);
+                // Fallback: use today's date
+                const today = new Date();
+                const y = today.getFullYear();
+                const m = String(today.getMonth() + 1).padStart(2, '0');
+                const d = String(today.getDate()).padStart(2, '0');
+                document.getElementById('completedDate').value = `${y}-${m}-${d}`;
+            }
+        }
+
+        // Load lookup data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            setPSTDate();
+            loadLookupData();
+            initializeTimeFields();
+            
+            // If this is an edit of an existing submitted project, lock the form
+            if (logId && isEdit) {
+                console.log('📝 Loading existing project for editing - LogID:', logId);
+                loadExistingProject(logId);
+            }
+            
+            // Initialize progress on page load
+            updateProgressBasedOnFields();
+            calculateTotalTime();
+
+            // Add event listeners for time calculation
+            document.getElementById('startTime').addEventListener('change', calculateTotalTime);
+            document.getElementById('endTime').addEventListener('change', calculateTotalTime);
+            
+            // Also trigger on input for real-time calculation
+            document.getElementById('startTime').addEventListener('input', calculateTotalTime);
+            document.getElementById('endTime').addEventListener('input', calculateTotalTime);
+            
+            // Add event listener for project status changes to update progress bar
+            document.getElementById('projectStatus').addEventListener('change', updateStatusProgressBar);
+            
+            // CRITICAL: Add direct click handler to submit button to prevent multiple clicks
+            const submitBtnElement = document.getElementById('submitBtn');
+            if (submitBtnElement) {
+                submitBtnElement.addEventListener('click', function(e) {
+                    if (isSubmitting || submitBtnElement.disabled) {
+                        console.warn('⚠️ CLICK BLOCKED: Form already submitting');
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        return false;
+                    }
+                }, true);  // Use capture phase for highest priority
+            }
+            
+            // Application number field listener to auto-populate start time
+            document.getElementById('applicationNumber').addEventListener('change', function() {
+                if (this.value && !document.getElementById('startTime').value) {
+                    setStartTimeToNow();
+                }
+                updateProgressBasedOnFields();  // Update stage when app # is entered
+            });
+            
+            // Add INSTANT listeners on input for real-time progress updates
+            document.getElementById('applicationNumber').addEventListener('input', updateProgressBasedOnFields);
+            document.getElementById('accountName').addEventListener('input', updateProgressBasedOnFields);
+            document.getElementById('projectCourt').addEventListener('input', updateProgressBasedOnFields);
+            document.getElementById('reviewedBy').addEventListener('input', updateProgressBasedOnFields);
+            document.getElementById('projectStatus').addEventListener('input', updateProgressBasedOnFields);
+            
+            // Add listeners to other key fields to update progress bar (change events)
+            document.getElementById('accountName').addEventListener('change', updateProgressBasedOnFields);
+            document.getElementById('projectCourt').addEventListener('change', updateProgressBasedOnFields);
+            document.getElementById('reviewedBy').addEventListener('change', updateProgressBasedOnFields);
+            document.getElementById('projectStatus').addEventListener('change', updateProgressBasedOnFields);
+            
+            // Add listener for form reset button - when form is cleared, update progress
+            const form = document.getElementById('projectForm');
+            form.addEventListener('reset', function() {
+                console.log('📝 Form reset detected - clearing progress bar');
+                setTimeout(() => {
+                    updateProgressBasedOnFields();  // Update after reset completes
+                    calculateTotalTime();  // Clear total time too
+                }, 10);  // Small delay to let reset complete first
+            });
+            
+            // Add direct click handler to submit button to prevent double-submit
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) {
+                submitBtn.addEventListener('click', function(e) {
+                    if (isSubmitting) {
+                        console.warn('❌ BLOCKED: Form submission already in progress');
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                });
+            }
+        });
+
+        function initializeTimeFields() {
+            if (isAdmin) {
+                // Admin: can set any time, end time optional
+                document.getElementById('startTimeHint').textContent = 'Admin: Can set any date/time';
+                document.getElementById('endTimeHint').textContent = 'Admin: Optional - if left empty, current time will be used';
+                document.getElementById('endTimeRequired').style.display = 'none';
+                document.getElementById('startTime').disabled = false;
+                document.getElementById('endTime').disabled = false;
+                // Show clock picker buttons for admin
+                document.getElementById('startTimePicker').style.display = 'inline-block';
+                document.getElementById('endTimePicker').style.display = 'inline-block';
+                // Add click handlers for clock buttons
+                document.getElementById('startTimePicker').addEventListener('click', function() {
+                    document.getElementById('startTime').focus();
+                    document.getElementById('startTime').click();
+                });
+                document.getElementById('endTimePicker').addEventListener('click', function() {
+                    document.getElementById('endTime').focus();
+                    document.getElementById('endTime').click();
+                });
+            } else {
+                // Regular user: read-only current time
+                document.getElementById('startTimeHint').textContent = 'Read-only: Current time when you start';
+                document.getElementById('endTimeHint').textContent = 'Read-only: Current time on submit';
+                document.getElementById('endTimeRequired').style.display = 'none';
+                document.getElementById('startTime').disabled = true;
+                document.getElementById('endTime').disabled = true;
+                document.getElementById('startTime').style.backgroundColor = '#f0f0f0';
+                document.getElementById('endTime').style.backgroundColor = '#f0f0f0';
+                // Hide clock picker buttons for regular users
+                document.getElementById('startTimePicker').style.display = 'none';
+                document.getElementById('endTimePicker').style.display = 'none';
+            }
+        }
+
+        function setStartTimeToNow() {
+            // Get current time in MST timezone (Phoenix, Arizona)
+            const now = new Date();
+            
+            // Convert to MST (America/Phoenix - UTC-7, no DST)
+            const mstTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Phoenix' }));
+            
+            // Format as datetime-local: YYYY-MM-DDTHH:mm
+            const year = mstTime.getFullYear();
+            const month = String(mstTime.getMonth() + 1).padStart(2, '0');
+            const date = String(mstTime.getDate()).padStart(2, '0');
+            const hours = String(mstTime.getHours()).padStart(2, '0');
+            const minutes = String(mstTime.getMinutes()).padStart(2, '0');
+            
+            const isoString = `${year}-${month}-${date}T${hours}:${minutes}`;
+            document.getElementById('startTime').value = isoString;
+        }
+
+        function loadLookupData() {
+            fetch('/api/lookup-data')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        populateDropdown('projectCourt', data.data.courts);
+                        populateDropdown('reviewedBy', data.data.reviewers);
+                        populateDropdown('projectStatus', data.data.statuses, true); // Set default for status
+                        // Update progress bar after statuses are loaded
+                        updateStatusProgressBar();
+                    } else {
+                        showError('Failed to load dropdown data');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading lookup data:', error);
+                    showError('Error loading form data: ' + error.message);
+                });
+        }
+
+        function populateDropdown(elementId, data, setDefault = false) {
+            const select = document.getElementById(elementId);
+            const currentValue = select.value;
+
+            // Filter out InProgress (ID 8) for Project Status dropdown
+            let itemsToAdd = data;
+            if (elementId === 'projectStatus') {
+                itemsToAdd = data.filter(item => item.id !== 8);
+            }
+
+            itemsToAdd.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item.name;
+                select.appendChild(option);
+            });
+
+            // Set default status to first option (typically "Started" or "Completed")
+            if (setDefault && itemsToAdd.length > 0) {
+                select.value = itemsToAdd[0].id;
+            } else if (currentValue) {
+                select.value = currentValue;
+            }
+        }
+
+        function updateProgressBasedOnFields() {
+            // Get form values to determine progress stage
+            const appNumber = document.getElementById('applicationNumber').value || '';
+            const accountName = document.getElementById('accountName').value || '';
+            const court = document.getElementById('projectCourt').value || '';
+            const reviewer = document.getElementById('reviewedBy').value || '';
+            
+            // Reset all stages to pending
+            document.querySelectorAll('.status-stage').forEach(stage => {
+                stage.classList.remove('active', 'completed');
+                stage.classList.add('pending');
+            });
+            
+            let progressPercent = 0;
+            
+            // Stage 1: Started - when Application # is entered
+            if (appNumber.trim()) {
+                document.getElementById('status-stage-started').classList.remove('pending');
+                document.getElementById('status-stage-started').classList.add('completed');
+                progressPercent = 50;
+                console.log('Stage Updated: STARTED (Application # entered)');
+                
+                // Stage 2: In Progress - when other fields are entered
+                if (accountName.trim() || court || reviewer) {
+                    document.getElementById('status-stage-inprogress').classList.remove('pending');
+                    document.getElementById('status-stage-inprogress').classList.add('active');
+                    progressPercent = 75;
+                    console.log('Stage Updated: IN PROGRESS (Additional fields filled)');
+                }
+            }
+            
+            // Update connecting line progress
+            const progressBar = document.querySelector('.status-progress-bar');
+            if (progressBar) {
+                progressBar.style.setProperty('--progress-percent', `${progressPercent}%`);
+            }
+            
+            // Stage 3: Completed - when form is submitted (handled in submitForm)
+        }
+
+        function updateStatusProgressBar() {
+            const statusSelect = document.getElementById('projectStatus');
+            const statusText = statusSelect.options[statusSelect.selectedIndex]?.text?.toLowerCase() || '';
+            
+            console.log('DEBUG: Status text:', statusText);
+            
+            // Remove all active/completed classes first
+            document.querySelectorAll('.status-stage').forEach(stage => {
+                stage.classList.remove('active', 'completed');
+                stage.classList.add('pending');
+            });
+            
+            let progressPercent = 0;
+            
+            // Update progress bar based on status (only 2 stages: Started and Completed)
+            if (statusText.includes('completed')) {
+                // Both stages completed
+                document.getElementById('status-stage-started').classList.remove('pending');
+                document.getElementById('status-stage-started').classList.add('completed');
+                
+                document.getElementById('status-stage-completed').classList.remove('pending');
+                document.getElementById('status-stage-completed').classList.add('completed');
+                
+                progressPercent = 100;
+                console.log('DEBUG: Status set to COMPLETED');
+            } else if (statusText.includes('start') || statusText === '' || statusText === 'pending') {
+                // Started is active
+                document.getElementById('status-stage-started').classList.remove('pending');
+                document.getElementById('status-stage-started').classList.add('active');
+                
+                progressPercent = 50;
+                console.log('DEBUG: Status set to STARTED');
+            }
+            
+            // Update connecting line progress
+            const progressBar = document.querySelector('.status-progress-bar');
+            if (progressBar) {
+                progressBar.style.setProperty('--progress-percent', `${progressPercent}%`);
+            }
+        }
+
+        function calculateTotalTime() {
+            const startTimeValue = document.getElementById('startTime').value;
+            const endTimeValue = document.getElementById('endTime').value;
+            const totalTimeField = document.getElementById('totalTime');
+
+            console.log('🕐 Calculate Total Time:', {startTime: startTimeValue, endTime: endTimeValue});
+
+            // If either is empty, clear the field
+            if (!startTimeValue || !endTimeValue) {
+                totalTimeField.value = '';
+                return;
+            }
+
+            try {
+                // Parse datetime-local format: "2025-11-10T14:30"
+                // Format: YYYY-MM-DDTHH:mm
+                const [startDate, startTime] = startTimeValue.split('T');
+                const [endDate, endTime] = endTimeValue.split('T');
+
+                if (!startDate || !startTime || !endDate || !endTime) {
+                    console.log('❌ Invalid datetime format');
+                    totalTimeField.value = '';
+                    return;
+                }
+
+                // Parse components
+                const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
+                const [startHour, startMin] = startTime.split(':').map(Number);
+                const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
+                const [endHour, endMin] = endTime.split(':').map(Number);
+
+                // Create dates using local timezone (NOT UTC)
+                const startDateTime = new Date(startYear, startMonth - 1, startDay, startHour, startMin, 0);
+                const endDateTime = new Date(endYear, endMonth - 1, endDay, endHour, endMin, 0);
+
+                // Validate parsing
+                if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+                    console.log('❌ Failed to parse dates');
+                    totalTimeField.value = '';
+                    return;
+                }
+
+                // Calculate difference in milliseconds
+                const diffMs = endDateTime.getTime() - startDateTime.getTime();
+
+                // Convert to minutes
+                const diffMinutes = Math.round(diffMs / (1000 * 60));
+
+                console.log('⏱️ Diff in minutes:', diffMinutes);
+
+                // If negative, show nothing (end time before start time)
+                if (diffMinutes < 0) {
+                    console.log('❌ End time is before start time');
+                    totalTimeField.value = '';
+                    return;
+                }
+
+                // If zero, show nothing (same time)
+                if (diffMinutes === 0) {
+                    console.log('❌ Start and end times are the same');
+                    totalTimeField.value = '';
+                    return;
+                }
+
+                // Convert to hours and minutes
+                const hours = Math.floor(diffMinutes / 60);
+                const minutes = diffMinutes % 60;
+
+                console.log('✅ Result:', {hours, minutes});
+
+                // Display result
+                if (hours > 0) {
+                    totalTimeField.value = hours + 'h ' + minutes + 'm';
+                } else {
+                    totalTimeField.value = minutes + 'm';
+                }
+
+            } catch (error) {
+                console.error('❌ Error calculating total time:', error);
+                totalTimeField.value = '';
+            }
+        }
+
+        function saveFormDraft() {
+            // Save button: creates or updates project in "In Progress" (draft) stage
+            
+            // Auto-set start time if not set
+            if (!document.getElementById('startTime').value) {
+                setStartTimeToNow();
+            }
+
+            // Validate required fields for draft
+            if (!document.getElementById('applicationNumber').value) {
+                showError('Application # is required');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+
+            // For users: set start time to now if not set
+            if (!isAdmin && !document.getElementById('startTime').value) {
+                setStartTimeToNow();
+            }
+
+            const formData = {
+                completed_date: document.getElementById('completedDate').value || null,
+                application_number: document.getElementById('applicationNumber').value,
+                account_name: document.getElementById('accountName').value || '',
+                project_court_id: document.getElementById('projectCourt').value ? parseInt(document.getElementById('projectCourt').value) : null,
+                reviewer_id: document.getElementById('reviewedBy').value ? parseInt(document.getElementById('reviewedBy').value) : null,
+                project_status_id: document.getElementById('projectStatus').value ? parseInt(document.getElementById('projectStatus').value) : null,
+                start_time: document.getElementById('startTime').value || null,
+                end_time: document.getElementById('endTime').value || null,
+                partner_installer_account: document.getElementById('partnerAccount').value || '',
+                third_party_salesforce: document.getElementById('thirdPartySalesforce').value || 'NO',
+                comments: document.getElementById('comments').value || '',
+                content: document.getElementById('content').value || '',
+                is_new_learning: document.getElementById('isNewLearning').checked
+            };
+
+            console.log('Sending draft data:', formData);
+
+            fetch('/api/save-log', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if (data.success) {
+                    let successMsg = 'Draft saved successfully! Project ID: ' + data.project_id;
+                    
+                    // Show defaults notification if any were used
+                    if (data.defaults_used && data.defaults_used.length > 0) {
+                        let defaultsWarning = '<div class="alert alert-warning alert-dismissible fade show" role="alert" style="margin-top: 10px; margin-bottom: 20px;">' +
+                            '<strong>⚠️ Note:</strong> Some fields were filled with default values:<br>' +
+                            '<ul style="margin-bottom: 0; margin-top: 5px;">';
+                        data.defaults_used.forEach(defaultMsg => {
+                            defaultsWarning += '<li>' + defaultMsg + '</li>';
+                        });
+                        defaultsWarning += '</ul>' +
+                            '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                            '</div>';
+                        
+                        // Insert the warning at the top of the form or main content area
+                        const mainForm = document.querySelector('form');
+                        const formContainer = document.querySelector('.form-container');
+                        
+                        if (mainForm) {
+                            // Create wrapper if not exists
+                            let alertWrapper = document.getElementById('defaultsAlert');
+                            if (!alertWrapper) {
+                                alertWrapper = document.createElement('div');
+                                alertWrapper.id = 'defaultsAlert';
+                                mainForm.parentNode.insertBefore(alertWrapper, mainForm);
+                            }
+                            alertWrapper.innerHTML = defaultsWarning;
+                        } else if (formContainer) {
+                            let alertWrapper = document.getElementById('defaultsAlert');
+                            if (!alertWrapper) {
+                                alertWrapper = document.createElement('div');
+                                alertWrapper.id = 'defaultsAlert';
+                                formContainer.insertBefore(alertWrapper, formContainer.firstChild);
+                            }
+                            alertWrapper.innerHTML = defaultsWarning;
+                        }
+                    }
+                    
+                    showSuccess(successMsg);
+                    // Store project ID for future updates
+                    document.body.dataset.projectId = data.project_id;
+                    // DO NOT redirect - keep user on form to continue editing
+                    // setTimeout(() => {
+                    //     window.location.href = '/dashboard';
+                    // }, 2000);
+                    saveBtn.disabled = false;
+                } else {
+                    showError('Error saving draft: ' + (data.error || data.message || 'Unknown error'));
+                    saveBtn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showError('Error saving draft: ' + error.message);
+                saveBtn.disabled = false;
+            });
+        }
+
+        function loadExistingProject(logId) {
+            // Load an existing project and disable submit button if already submitted
+            console.log('🔄 Fetching existing project data...');
+            
+            fetch(`/api/get-log/${logId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        const project = data.data;
+                        console.log('✅ Loaded project:', project);
+                        
+                        // Check project status - if it's submitted, disable submit button
+                        // Status IDs: 1=Not Started, 2=In Progress, 3=Completed
+                        // We lock the form if it's Completed (status 3)
+                        if (project.status === 'Completed' || project.project_status_id === 3) {
+                            console.log('🔒 Project already completed - LOCKING FORM');
+                            lockSubmitButton();
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading project:', error);
+                });
+        }
+
+        function lockSubmitButton() {
+            // Lock the submit button and show that form is already submitted
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = '✓ Already Submitted';
+                submitBtn.style.backgroundColor = '#28a745';
+                submitBtn.style.cursor = 'not-allowed';
+                submitBtn.style.opacity = '0.8';
+                submitBtn.title = 'This project has already been submitted and cannot be re-submitted';
+                
+                // Disable all form fields
+                const form = document.getElementById('projectForm');
+                const formElements = form.querySelectorAll('input, select, textarea, button');
+                formElements.forEach(element => {
+                    if (element.id !== 'saveBtn') {  // Allow save button in case they want to save a draft
+                        element.disabled = true;
+                        element.style.opacity = '0.7';
+                    }
+                });
+                
+                console.log('✅ Form locked - submit button disabled');
+            }
+        }
+
+        function submitForm(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const form = document.getElementById('projectForm');
+
+            // Safety check for elements
+            if (!submitBtn) {
+                console.error('ERROR: submitBtn not found');
+                return false;
+            }
+
+            // Prevent double-submit with flag AND disabled check
+            if (isSubmitting || submitBtn.disabled) {
+                console.warn('⚠️ Form submission already in progress - ignoring duplicate attempt');
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                return false;
+            }
+            
+            // Mark as submitting immediately and DISABLE button right now
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            submitBtn.style.cursor = 'not-allowed';
+            submitBtn.style.pointerEvents = 'none';
+            submitBtn.style.opacity = '0.6';
+            
+            if (loadingSpinner) {
+                loadingSpinner.style.display = 'inline-block';
+            }
+
+            // Disable the entire form submission for extra safety
+            form.onsubmit = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                return false;
+            };
+            if (!isAdmin) {
+                if (!document.getElementById('startTime').value) {
+                    setStartTimeToNow();
+                }
+                // Set end time to current MST time (Phoenix, Arizona)
+                const now = new Date();
+                const mstTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Phoenix' }));
+                const year = mstTime.getFullYear();
+                const month = String(mstTime.getMonth() + 1).padStart(2, '0');
+                const date = String(mstTime.getDate()).padStart(2, '0');
+                const hours = String(mstTime.getHours()).padStart(2, '0');
+                const minutes = String(mstTime.getMinutes()).padStart(2, '0');
+                document.getElementById('endTime').value = `${year}-${month}-${date}T${hours}:${minutes}`;
+            } else {
+                // For admin: if end time not set, it will be filled on server side
+                // But if it is set, validate it
+                if (document.getElementById('endTime').value && !document.getElementById('startTime').value) {
+                    showError('Start time is required if end time is provided');
+                    return;
+                }
+            }
+
+            // Validate times if both are provided
+            const startTimeValue = document.getElementById('startTime').value;
+            const endTimeValue = document.getElementById('endTime').value;
+            
+            if (startTimeValue && endTimeValue) {
+                const startTime = new Date(startTimeValue + ':00');
+                const endTime = new Date(endTimeValue + ':00');
+
+                if (endTime <= startTime) {
+                    showError('End time must be after start time');
+                    return;
+                }
+            }
+
+            // SHOW SIMPLE CONFIRMATION WARNING
+            const confirmMessage = `⚠️ WARNING:\n\n` +
+                `Once you submit this form, you will NOT be able to edit it.\n` +
+                `Only admin users can modify submitted entries.\n\n` +
+                `Do you want to proceed with submission?`;
+            
+            if (!confirm(confirmMessage)) {
+                console.log('Submission cancelled by user');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.5';
+            submitBtn.style.cursor = 'not-allowed';
+            if (loadingSpinner) {
+                loadingSpinner.style.display = 'inline-block';
+            }
+
+            const formData = {
+                completed_date: document.getElementById('completedDate').value,
+                application_number: document.getElementById('applicationNumber').value,
+                account_name: document.getElementById('accountName').value,
+                project_court_id: parseInt(document.getElementById('projectCourt').value),
+                reviewer_id: parseInt(document.getElementById('reviewedBy').value),
+                project_status_id: parseInt(document.getElementById('projectStatus').value),
+                start_time: document.getElementById('startTime').value,
+                end_time: document.getElementById('endTime').value || null,
+                total_time: document.getElementById('totalTime').value,  // SEND TOTAL TIME!
+                partner_installer_account: document.getElementById('partnerAccount').value,
+                third_party_salesforce: document.getElementById('thirdPartySalesforce').value,
+                comments: document.getElementById('comments').value,
+                content: document.getElementById('content').value,
+                is_new_learning: document.getElementById('isNewLearning').checked
+            };
+
+            console.log('Submitting form data:', formData);
+
+            fetch('/api/submit-log', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (loadingSpinner) {
+                    loadingSpinner.style.display = 'none';
+                }
+
+                if (data.success) {
+                    console.log('✅ Form submitted successfully - NOW DISABLING ALL FIELDS');
+                    
+                    // Disable the form submission completely
+                    const form = document.getElementById('projectForm');
+                    form.onsubmit = null;  // Remove form submission handler
+                    
+                    // Disable the submit button IMMEDIATELY and prevent further clicks
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '✓ Submitted';
+                    submitBtn.style.backgroundColor = '#28a745';
+                    submitBtn.style.cursor = 'not-allowed';
+                    submitBtn.style.opacity = '1';
+                    submitBtn.onclick = null;  // Remove any click handlers
+                    submitBtn.removeEventListener('click', submitForm);  // Remove the click handler
+                    
+                    // Disable ALL form fields to lock the form
+                    const formElements = form.querySelectorAll('input, select, textarea, button');
+                    formElements.forEach(element => {
+                        element.disabled = true;
+                        element.style.backgroundColor = '#f5f5f5';
+                        element.style.cursor = 'not-allowed';
+                        element.style.opacity = '0.8';
+                        element.onclick = null;  // Remove any click handlers
+                    });
+                    
+                    console.log(`✅ Disabled ${formElements.length} form elements`);
+                    
+                    // Also explicitly disable save button if it exists
+                    const saveBtn = document.getElementById('saveBtn');
+                    if (saveBtn) {
+                        saveBtn.disabled = true;
+                        saveBtn.style.opacity = '0.5';
+                        saveBtn.onclick = null;
+                    }
+                    
+                    // Mark all stages as completed
+                    const stage1 = document.getElementById('status-stage-started');
+                    const stage2 = document.getElementById('status-stage-inprogress');
+                    const stage3 = document.getElementById('status-stage-completed');
+                    
+                    if (stage1) {
+                        stage1.classList.remove('pending', 'active');
+                        stage1.classList.add('completed');
+                    }
+                    if (stage2) {
+                        stage2.classList.remove('pending', 'active');
+                        stage2.classList.add('completed');
+                    }
+                    if (stage3) {
+                        stage3.classList.remove('pending', 'active');
+                        stage3.classList.add('completed');
+                    }
+                    
+                    // Set progress bar to 100%
+                    const progressBar = document.querySelector('.status-progress-bar');
+                    if (progressBar) {
+                        progressBar.style.setProperty('--progress-percent', '100%');
+                    }
+                    
+                    showSuccess('Project entry submitted successfully! Redirecting to dashboard...');
+                    setTimeout(() => {
+                        window.location.href = '{{ url_for("dashboard") }}';
+                    }, 2000);
+                } else {
+                    // Submission failed - reset only the isSubmitting flag, keep button disabled
+                    isSubmitting = false;
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = '1';
+                    submitBtn.style.cursor = 'pointer';
+                    showError(data.error || 'Failed to submit form');
+                }
+            })
+            .catch(error => {
+                // Network error - reset only the isSubmitting flag, keep button disabled for safety
+                isSubmitting = false;
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+                submitBtn.style.cursor = 'pointer';
+                if (loadingSpinner) {
+                    loadingSpinner.style.display = 'none';
+                }
+                showError('Error submitting form: ' + error.message);
+            });
+            
+            // Return false to prevent default form submission
+            return false;
+        }
+
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            document.getElementById('errorMessage').textContent = message;
+            errorAlert.style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const successAlert = document.getElementById('successAlert');
+            successAlert.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

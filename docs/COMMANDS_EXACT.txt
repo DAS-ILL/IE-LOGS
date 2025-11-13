@@ -1,0 +1,81 @@
+# 🎯 EXACT COPY-PASTE COMMANDS FOR YOUR SERVER
+# Replace 192.168.0.223 with your server IP and copy-paste each command
+
+# ============================================================================
+# COPY-PASTE THESE COMMANDS ONE AT A TIME INTO POWERSHELL
+# ============================================================================
+
+# COMMAND 1: Backup old files
+ssh root@192.168.0.223 "cd /var/www/ie_logs && sudo cp templates/form.html templates/form.html.backup && sudo cp app.py app.py.backup"
+
+# COMMAND 2: Stop application
+ssh root@192.168.0.223 "sudo systemctl stop ie-logs"
+
+# COMMAND 3: Copy form.html
+scp "C:\Users\INKUMN\Desktop\VS\IE LOGS\templates\form.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# COMMAND 4: Copy app.py
+scp "C:\Users\INKUMN\Desktop\VS\IE LOGS\app.py" root@192.168.0.223:/var/www/ie_logs/
+
+# COMMAND 5: Verify files were copied
+ssh root@192.168.0.223 "ls -lah /var/www/ie_logs/app.py"
+ssh root@192.168.0.223 "ls -lah /var/www/ie_logs/templates/form.html"
+
+# COMMAND 6: Set permissions on app.py
+ssh root@192.168.0.223 "sudo chown root:root /var/www/ie_logs/app.py && sudo chmod 644 /var/www/ie_logs/app.py"
+
+# COMMAND 7: Set permissions on form.html
+ssh root@192.168.0.223 "sudo chown root:root /var/www/ie_logs/templates/form.html && sudo chmod 644 /var/www/ie_logs/templates/form.html"
+
+# COMMAND 8: Start application
+ssh root@192.168.0.223 "sudo systemctl start ie-logs"
+
+# COMMAND 9: Check application status
+ssh root@192.168.0.223 "sudo systemctl status ie-logs --no-pager"
+
+# COMMAND 10: Check if running on port 5000
+ssh root@192.168.0.223 "sudo netstat -tlnp | grep 5000"
+
+# COMMAND 11: View recent logs
+ssh root@192.168.0.223 "sudo journalctl -u ie-logs -n 20 --no-pager"
+
+# ============================================================================
+# TESTING STEPS
+# ============================================================================
+
+# AFTER all commands complete successfully:
+# 1. Open browser: http://192.168.0.223
+# 2. Click "New Project Entry"
+# 3. Look for THREE buttons (Save Draft, Clear Form, Submit Entry)
+# 4. No "Break Time" field should appear
+# 5. Enter Application # and check that Start Time auto-fills
+# 6. Click "Save Draft" button and verify success message
+
+# ============================================================================
+# IF YOU NEED TO ROLLBACK
+# ============================================================================
+
+# Restore from backup:
+ssh root@192.168.0.223 "cd /var/www/ie_logs && sudo cp app.py.backup app.py && sudo cp templates/form.html.backup templates/form.html && sudo systemctl restart ie-logs"
+
+# ============================================================================
+# HELPFUL COMMANDS FOR TESTING/TROUBLESHOOTING
+# ============================================================================
+
+# See more logs (last 50 lines)
+ssh root@192.168.0.223 "sudo journalctl -u ie-logs -n 50 --no-pager"
+
+# Watch logs in real-time (press Ctrl+C to stop)
+ssh root@192.168.0.223 "sudo journalctl -u ie-logs -f"
+
+# Check if Nginx is running
+ssh root@192.168.0.223 "sudo systemctl status nginx --no-pager"
+
+# Restart application if needed
+ssh root@192.168.0.223 "sudo systemctl restart ie-logs"
+
+# Clear browser cache in your browser
+# Windows: Ctrl+Shift+Delete
+# Mac: Command+Shift+Delete
+# Then refresh the page
+

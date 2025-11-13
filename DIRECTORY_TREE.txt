@@ -1,0 +1,58 @@
+﻿IE-LOGS/
+│
+├── README.md                           ← Start here! Project overview
+├── CHANGELOG.md                        ← Version history
+├── GITHUB_PUSH_GUIDE.md               ← Instructions for GitHub
+├── ORGANIZATION_SUMMARY.md             ← Organization details
+├── .gitignore                          ← Git ignore rules
+│
+├── src/                                ← Application Source Code
+│   ├── app.py                         Main Flask application (1960 lines)
+│   ├── app.py.backup                  Backup version
+│   ├── requirements.txt                Python dependencies
+│   └── templates/
+│       ├── dashboard.html             Main UI (2337 lines)
+│       └── ... other templates
+│
+├── config/                             ← Configuration Files
+│   ├── .env                           Environment variables (KEEP SECRET!)
+│   ├── .env.example                   Template for .env
+│   ├── ie-logs.conf                   Application config
+│   └── ie-logs.service                Systemd service definition
+│
+├── database/                           ← Database Setup
+│   └── 01_DATABASE_SETUP.sql          SQL Server schema
+│
+├── deployment/                         ← Deployment Scripts
+│   ├── deploy.ps1                     PowerShell script
+│   ├── deploy.sh                      Bash script
+│   ├── DEPLOY_NOW.ps1                 Quick deployment
+│   ├── DEPLOY_READY_FINAL.ps1         Production deployment
+│   ├── DEPLOYMENT_COMMANDS.ps1        Command reference
+│   └── DEPLOYMENT_COMMANDS.sh         Bash reference
+│
+├── scripts/                            ← Utility Scripts
+│   ├── debug_db.py                    Database debugging
+│   ├── check_status.py                Health checks
+│   ├── check_app555.py                App verification
+│   └── test_schema.py                 Schema testing
+│
+└── docs/                               ← Documentation (124 files)
+    ├── IMPLEMENTATION_GUIDE.md
+    ├── USER_GUIDE.md
+    ├── README_DEPLOYMENT.md
+    ├── TECHNICAL_IMPLEMENTATION_DETAILS.md
+    ├── QUICK_REFERENCE_CARD.md
+    ├── ... and 119 more documentation files
+    └── M2_TIME_STAMP.xlsx
+
+SUMMARY:
+├── 3 root files (README, CHANGELOG, .gitignore)
+├── Source code: src/ folder
+├── Configuration: config/ folder  
+├── Database: database/ folder
+├── Deployment: deployment/ 6 scripts
+├── Utilities: scripts/ 4 files
+└── Documentation: docs/ 124 files
+
+TOTAL: 142+ files organized into professional structure

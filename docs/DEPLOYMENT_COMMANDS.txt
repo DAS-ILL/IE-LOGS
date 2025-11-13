@@ -1,0 +1,115 @@
+# Individual SCP Deployment Commands
+# Run these commands one by one in your terminal (PowerShell or CMD)
+# Configuration: root@192.168.0.223, path: /var/www/ie_logs
+
+# ============================================================================
+# BACKUP ON REMOTE SERVER
+# ============================================================================
+# Run this first to backup existing files
+ssh root@192.168.0.223 "mkdir -p /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S) && cp /var/www/ie_logs/app.py /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S)/ && cp -r /var/www/ie_logs/templates /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S)/ && echo 'Backup complete'"
+
+# ============================================================================
+# DEPLOY MAIN APPLICATION FILE
+# ============================================================================
+
+# Deploy app.py (CRITICAL - Application code)
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\app.py" root@192.168.0.223:/var/www/ie_logs/
+
+# Deploy requirements.txt (Python dependencies)
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\requirements.txt" root@192.168.0.223:/var/www/ie_logs/
+
+# ============================================================================
+# DEPLOY TEMPLATE FILES (HTML)
+# ============================================================================
+
+# Deploy form.html
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\form.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# Deploy dashboard.html
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\dashboard.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# Deploy login.html (if it exists)
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\login.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# Deploy error.html (if it exists)
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\error.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# ============================================================================
+# VERIFY DEPLOYMENT
+# ============================================================================
+
+# Check if files were deployed
+ssh root@192.168.0.223 "ls -lh /var/www/ie_logs/app.py /var/www/ie_logs/requirements.txt /var/www/ie_logs/templates/"
+
+# ============================================================================
+# UPDATE PYTHON DEPENDENCIES
+# ============================================================================
+
+# Install Python dependencies
+ssh root@192.168.0.223 "cd /var/www/ie_logs && python3 -m pip install --upgrade pip && python3 -m pip install -r requirements.txt"
+
+# ============================================================================
+# RESTART SERVICE
+# ============================================================================
+
+# For systemd-based systems (CentOS 7+, Ubuntu 16+):
+ssh root@192.168.0.223 "systemctl stop ie-logs && sleep 2 && systemctl start ie-logs && sleep 3 && systemctl status ie-logs"
+
+# OR for older systems with service command:
+ssh root@192.168.0.223 "service ie-logs stop && sleep 2 && service ie-logs start && service ie-logs status"
+
+# ============================================================================
+# VERIFY SERVICE IS RUNNING
+# ============================================================================
+
+# Check service status and logs
+ssh root@192.168.0.223 "systemctl status ie-logs --no-pager"
+
+# View recent logs (systemd)
+ssh root@192.168.0.223 "journalctl -u ie-logs -n 50 --no-pager"
+
+# Check if listening on port 5000
+ssh root@192.168.0.223 "netstat -tlnp | grep ':5000' || ss -tlnp | grep ':5000'"
+
+# ============================================================================
+# QUICK TEST
+# ============================================================================
+
+# Test that application is responding
+curl http://192.168.0.223:5000/login
+
+# ============================================================================
+# ROLLBACK (If something goes wrong)
+# ============================================================================
+
+# Restore from backup
+ssh root@192.168.0.223 "BACKUP_DIR=\$(ls -td /var/www/ie_logs/backups/*/ | head -1) && cp \$BACKUP_DIR/app.py /var/www/ie_logs/ && cp -r \$BACKUP_DIR/templates /var/www/ie_logs/ && systemctl restart ie-logs"
+
+# ============================================================================
+# MONITORING AFTER DEPLOYMENT
+# ============================================================================
+
+# Watch logs in real-time
+ssh root@192.168.0.223 "journalctl -u ie-logs -f"
+
+# Check application errors
+ssh root@192.168.0.223 "journalctl -u ie-logs --priority=3 -n 100"
+
+# Check system resource usage
+ssh root@192.168.0.223 "top -bn1 | head -20"
+
+# ============================================================================
+# ALL COMMANDS IN ONE SHOT (Copy and run all at once)
+# ============================================================================
+
+# Create backup
+ssh root@192.168.0.223 "mkdir -p /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S) && cp /var/www/ie_logs/app.py /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S)/ && cp -r /var/www/ie_logs/templates /var/www/ie_logs/backups/backup_$(date +%Y%m%d_%H%M%S)/"
+
+# Deploy files
+scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\app.py" root@192.168.0.223:/var/www/ie_logs/ && scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\requirements.txt" root@192.168.0.223:/var/www/ie_logs/ && scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\form.html" root@192.168.0.223:/var/www/ie_logs/templates/ && scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\dashboard.html" root@192.168.0.223:/var/www/ie_logs/templates/ && scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\login.html" root@192.168.0.223:/var/www/ie_logs/templates/ && scp "c:\Users\INKUMN\Desktop\VS\IE LOGS\templates\error.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+# Update dependencies and restart
+ssh root@192.168.0.223 "cd /var/www/ie_logs && python3 -m pip install --upgrade pip && python3 -m pip install -r requirements.txt && systemctl stop ie-logs && sleep 2 && systemctl start ie-logs && sleep 3 && systemctl status ie-logs"
+
+# Verify
+ssh root@192.168.0.223 "echo 'Deployment complete' && systemctl status ie-logs --no-pager"

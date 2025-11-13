@@ -1,0 +1,16 @@
+[Unit]
+Description=IE LOGS Flask Application
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/var/www/ie_logs
+Environment="PATH=/var/www/ie_logs/venv/bin"
+Environment="LD_LIBRARY_PATH=/opt/microsoft/msodbcsql17/lib64"
+ExecStart=/bin/bash -c 'source /var/www/ie_logs/venv/bin/activate && /var/www/ie_logs/venv/bin/gunicorn --workers 4 --bind 0.0.0.0:5000 --timeout 120 --access-logfile /var/www/ie_logs/logs/access.log --error-logfile /var/www/ie_logs/logs/error.log wsgi:app'
+
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

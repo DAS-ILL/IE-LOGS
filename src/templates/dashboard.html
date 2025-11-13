@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - IE LOGS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 20px;
+            color: white !important;
+        }
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            min-height: calc(100vh - 60px);
+            padding: 20px 0;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: #f0f0f0;
+            border-left-color: #667eea;
+            color: #667eea;
+        }
+        .main-content {
+            padding: 30px;
+        }
+        .welcome-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .welcome-section h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .welcome-section p {
+            color: #666;
+            margin: 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn-action {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-card p {
+            color: #666;
+            font-size: 14px;
+        }
+        .logs-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .logs-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .table {
+            margin: 0;
+        }
+        .table thead {
+            background-color: #f8f9fa;
+        }
+        .table thead th {
+            color: #333;
+            font-weight: 600;
+            border: none;
+        }
+        .table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+        .table tbody td {
+            vertical-align: middle;
+            color: #666;
+        }
+        .clickable-row {
+            cursor: pointer;
+        }
+        .badge-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-approve {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .badge-review {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .badge-reject {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .no-logs {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+        }
+        .dropdown-menu {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body data-user-id="{{ user_id }}" data-user-role="{{ user_role }}">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="bi bi-graph-up"></i> IE LOGS
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle user-menu" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ user_name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row" style="min-height: calc(100vh - 60px);">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <nav class="nav flex-column">
+                    {% if user_role == 'admin' %}
+                    <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                        <i class="bi bi-house-fill"></i> Dashboard
+                    </a>
+                    {% else %}
+                    <a href="#" class="nav-link active" data-bs-toggle="pill" data-bs-target="#myProjects" role="tab">
+                        <i class="bi bi-house-fill"></i> My Projects
+                    </a>
+                    <a href="#" class="nav-link" data-bs-toggle="pill" data-bs-target="#teamProjects" role="tab">
+                        <i class="bi bi-people"></i> Team Projects
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <!-- Welcome Section -->
+                <div class="welcome-section">
+                    <h2>Welcome, {{ user_name }}! 👋</h2>
+                    <p>Track your project time efficiently with our automated system.</p>
+                    <div class="action-buttons">
+                        <a href="{{ url_for('form_page') }}" target="_blank" class="btn-action">
+                            <i class="bi bi-plus-circle"></i> New Project Entry
+                        </a>
+                    </div>
+                </div>
+
+                {% if user_role == 'admin' %}
+                <!-- ADMIN DASHBOARD -->
+                <!-- Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3 id="total-entries">0</h3>
+                        <p>Total Entries</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="total-hours">0h</h3>
+                        <p>Total Hours Logged</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="approved-count">0</h3>
+                        <p>Approved Projects</p>
+                    </div>
+                </div>
+
+                <!-- Logs Section -->
+                <div class="logs-section">
+                    <div class="d-flex justify-content-between align-items-center mb-3" style="border-bottom: 2px solid #667eea; padding-bottom: 15px;">
+                        <h3 style="margin: 0; color: #333;">All Project Entries</h3>
+                        <button class="btn btn-success" onclick="exportLogs()">
+                            <i class="bi bi-download"></i> Export
+                        </button>
+                    </div>
+
+                    <!-- Quick Filters Bar -->
+                    <div class="card mb-3" style="background-color: #f0f7ff; border: 1px solid #b3d9ff;">
+                        <div class="card-body" style="padding: 12px 15px;">
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                                <span style="font-weight: 600; color: #333; margin-right: 5px;">Quick Search:</span>
+                                
+                                <!-- Application # -->
+                                <input type="text" id="quickFilterAppNum" class="form-control form-control-sm" placeholder="App #" style="width: 100px;" onkeyup="applyQuickSearchFilters()">
+                                
+                                <!-- Project Court Dropdown -->
+                                <select id="quickFilterCourt" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                    <option value="">Court</option>
+                                </select>
+                                
+                                <!-- Reviewed By Dropdown -->
+                                <select id="quickFilterReviewer" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                    <option value="">Reviewed By</option>
+                                </select>
+                                
+                                <!-- Stage Dropdown -->
+                                <select id="quickFilterStage" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                    <option value="">Stage</option>
+                                </select>
+                                
+                                <!-- Date Picker -->
+                                <input type="date" id="quickFilterDate" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                
+                                <!-- Created By Dropdown -->
+                                <select id="quickFilterCreatedBy" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                    <option value="">Created By</option>
+                                </select>
+                                
+                                <!-- Status Dropdown -->
+                                <select id="quickFilterStatus" class="form-control form-control-sm" style="width: 130px;" onchange="applyQuickSearchFilters()">
+                                    <option value="">Status</option>
+                                </select>
+                                
+                                <button class="btn btn-sm btn-outline-secondary" onclick="clearQuickFilters()" title="Clear all quick filters">
+                                    <i class="bi bi-arrow-clockwise"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Button & Summary -->
+                    <div class="mb-3 d-flex gap-2">
+                        <button class="btn btn-primary" onclick="openFilterModal()">
+                            <i class="bi bi-funnel"></i> Advanced Filters
+                        </button>
+                        <span id="filterSummary" class="badge bg-info" style="padding: 8px 12px; align-self: center; font-size: 14px; display: none;">
+                            <i class="bi bi-check-circle"></i> <span id="activeFilterCount">0</span> filter(s) active
+                        </span>
+                    </div>
+
+                    <!-- Bulk Actions Bar -->
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div id="bulkActionsBar" style="display: none; padding: 10px; background-color: #f0f0f0; border-radius: 5px;">
+                                <span id="selectedCount" style="margin-right: 15px; font-weight: bold;">0 selected</span>
+                                <button class="btn btn-danger btn-sm" onclick="bulkDelete()">
+                                    <i class="bi bi-trash"></i> Delete Selected
+                                </button>
+                                <button class="btn btn-secondary btn-sm" onclick="clearSelection()">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if logs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="projectsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()"></th>
+                                    <th>Application #</th>
+                                    <th>Account Name</th>
+                                    <th>Project Court</th>
+                                    <th>Reviewed By</th>
+                                    <th>Status</th>
+                                    <th>Stage</th>
+                                    <th>Total Time</th>
+                                    <th>Date</th>
+                                    <th>Created By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr class="clickable-row" data-log-id="{{ log[0] }}" onclick="viewLog(this.dataset.logId)">
+                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="project-checkbox" data-log-id="{{ log[0] }}" onchange="updateBulkActionBar()"></td>
+                                    <td><strong>{{ log[2] }}</strong></td>
+                                    <td>{{ log[3] }}</td>
+                                    <td>{{ log[4] or '-' }}</td>
+                                    <td>{{ log[5] or '-' }}</td>
+                                    <td>
+                                        {% if log[6] == 'Approve' %}
+                                        <span class="badge-status badge-approve">{{ log[6] }}</span>
+                                        {% elif log[6] == 'Review' %}
+                                        <span class="badge-status badge-review">{{ log[6] }}</span>
+                                        {% elif log[6] == 'Reject' %}
+                                        <span class="badge-status badge-reject">{{ log[6] }}</span>
+                                        {% else %}
+                                        <span class="badge-status">{{ log[6] }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log[7] == 'Completed' %}
+                                        <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'InProgress' %}
+                                        <span class="badge badge-info">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Started' %}
+                                        <span class="badge" style="background-color: #fd7e14; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Approve' %}
+                                        <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Review' %}
+                                        <span class="badge badge-info">{{ log[7] }}</span>
+                                        {% elif log[7] == 'Reject' %}
+                                        <span class="badge badge-danger">{{ log[7] }}</span>
+                                        {% else %}
+                                        <span class="badge badge-secondary">{{ log[7] }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log[8] or '-' }} min</td>
+                                    <td>{{ log[9] if log[9] else '-' }}</td>
+                                    <td>{{ log[10] or '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="no-logs">
+                        <i class="bi bi-inbox" style="font-size: 48px; color: #ddd;"></i>
+                        <p>No project entries yet. <a href="{{ url_for('form_page') }}">Create one now!</a></p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% else %}
+                <!-- REGULAR USER DUAL DASHBOARD -->
+                <div class="tab-content">
+                    <!-- My Projects Tab -->
+                    <div class="tab-pane fade show active" id="myProjects" role="tabpanel">
+                        <div class="logs-section">
+                            <h3><i class="bi bi-person-check"></i> My Projects</h3>
+
+                            <!-- My Projects Quick Search Bar -->
+                            <div class="card mb-3" style="background-color: #f0f7ff; border: 1px solid #b3d9ff;">
+                                <div class="card-body" style="padding: 12px 15px;">
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                                        <span style="font-weight: 600; color: #333; margin-right: 5px;">Quick Search:</span>
+                                        
+                                        <!-- Application # -->
+                                        <input type="text" id="myQuickFilterAppNum" class="form-control form-control-sm" placeholder="App #" style="width: 100px;" onkeyup="applyMyQuickSearchFilters()">
+                                        
+                                        <!-- Project Court Dropdown -->
+                                        <select id="myQuickFilterCourt" class="form-control form-control-sm" style="width: 130px;" onchange="applyMyQuickSearchFilters()">
+                                            <option value="">Court</option>
+                                        </select>
+                                        
+                                        <!-- Reviewed By Dropdown -->
+                                        <select id="myQuickFilterReviewer" class="form-control form-control-sm" style="width: 130px;" onchange="applyMyQuickSearchFilters()">
+                                            <option value="">Reviewed By</option>
+                                        </select>
+                                        
+                                        <!-- Stage Dropdown -->
+                                        <select id="myQuickFilterStage" class="form-control form-control-sm" style="width: 130px;" onchange="applyMyQuickSearchFilters()">
+                                            <option value="">Stage</option>
+                                        </select>
+                                        
+                                        <!-- Date Picker -->
+                                        <input type="date" id="myQuickFilterDate" class="form-control form-control-sm" style="width: 130px;" onchange="applyMyQuickSearchFilters()">
+                                        
+                                        <!-- Status Dropdown -->
+                                        <select id="myQuickFilterStatus" class="form-control form-control-sm" style="width: 130px;" onchange="applyMyQuickSearchFilters()">
+                                            <option value="">Status</option>
+                                        </select>
+                                        
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="clearMyQuickFilters()" title="Clear all quick filters">
+                                            <i class="bi bi-arrow-clockwise"></i> Clear
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if logs %}
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="myProjectsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Application #</th>
+                                            <th>Account Name</th>
+                                            <th>Project Court</th>
+                                            <th>Reviewed By</th>
+                                            <th>Status</th>
+                                            <th>Stage</th>
+                                            <th>Total Time</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for log in logs %}
+                                        <tr class="clickable-row" data-log-id="{{ log[0] }}" onclick="viewLog(this.dataset.logId)">
+                                            <td><strong>{{ log[2] }}</strong></td>
+                                            <td>{{ log[3] }}</td>
+                                            <td>{{ log[4] or '-' }}</td>
+                                            <td>{{ log[5] or '-' }}</td>
+                                            <td>
+                                                {% if log[6] == 'Approve' %}
+                                                <span class="badge-status badge-approve">{{ log[6] }}</span>
+                                                {% elif log[6] == 'Review' %}
+                                                <span class="badge-status badge-review">{{ log[6] }}</span>
+                                                {% elif log[6] == 'Reject' %}
+                                                <span class="badge-status badge-reject">{{ log[6] }}</span>
+                                                {% else %}
+                                                <span class="badge-status">{{ log[6] }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if log[7] == 'Completed' %}
+                                                <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'InProgress' %}
+                                                <span class="badge badge-info">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Started' %}
+                                                <span class="badge" style="background-color: #fd7e14; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Approve' %}
+                                                <span class="badge" style="background-color: #0d6efd; color: white;">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Review' %}
+                                                <span class="badge badge-info">{{ log[7] }}</span>
+                                                {% elif log[7] == 'Reject' %}
+                                                <span class="badge badge-danger">{{ log[7] }}</span>
+                                                {% else %}
+                                                <span class="badge badge-secondary">{{ log[7] }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ log[8] or '-' }} min</td>
+                                            <td>{{ log[9] if log[9] else '-' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="no-logs">
+                                <p>No projects yet. <a href="{{ url_for('form_page') }}">Create one now!</a></p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Team Projects Tab -->
+                    <div class="tab-pane fade" id="teamProjects" role="tabpanel">
+                        <div class="logs-section">
+                            <h3><i class="bi bi-people"></i> Team Projects</h3>
+
+                            <!-- Team Quick Search Bar -->
+                            <div class="card mb-3" style="background-color: #f0f7ff; border: 1px solid #b3d9ff;">
+                                <div class="card-body" style="padding: 12px 15px;">
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                                        <span style="font-weight: 600; color: #333; margin-right: 5px;">Quick Search:</span>
+                                        
+                                        <!-- Application # -->
+                                        <input type="text" id="teamQuickFilterAppNum" class="form-control form-control-sm" placeholder="App #" style="width: 100px;" onkeyup="applyTeamQuickSearchFilters()">
+                                        
+                                        <!-- Project Court Dropdown -->
+                                        <select id="teamQuickFilterCourt" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                            <option value="">Court</option>
+                                        </select>
+                                        
+                                        <!-- Reviewed By Dropdown -->
+                                        <select id="teamQuickFilterReviewer" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                            <option value="">Reviewed By</option>
+                                        </select>
+                                        
+                                        <!-- Stage Dropdown -->
+                                        <select id="teamQuickFilterStage" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                            <option value="">Stage</option>
+                                        </select>
+                                        
+                                        <!-- Date Picker -->
+                                        <input type="date" id="teamQuickFilterDate" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                        
+                                        <!-- Created By Dropdown -->
+                                        <select id="teamQuickFilterCreatedBy" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                            <option value="">Created By</option>
+                                        </select>
+                                        
+                                        <!-- Status Dropdown -->
+                                        <select id="teamQuickFilterStatus" class="form-control form-control-sm" style="width: 130px;" onchange="applyTeamQuickSearchFilters()">
+                                            <option value="">Status</option>
+                                        </select>
+                                        
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="clearTeamQuickFilters()" title="Clear all quick filters">
+                                            <i class="bi bi-arrow-clockwise"></i> Clear
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="teamProjectsContainer"></div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Log Details Modal -->
+    <div class="modal fade" id="logDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl" style="max-width: 90%;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Project Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="logDetailsContent" style="max-height: 80vh; overflow-y: auto;">
+                    <div class="spinner-border"></div>
+                </div>
+                <div class="modal-footer" id="modalFooter">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Filter Modal (for Admin) -->
+    <div class="modal fade" id="filterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-funnel"></i> Advanced Filters</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                    <!-- Application Number -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>📋 Application Number</strong></h6>
+                        <div id="appNumCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+
+                    <!-- Account Name -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>💼 Account Name</strong></h6>
+                        <div id="accountCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+
+                    <!-- Project Court -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>⚖️ Project Court</strong></h6>
+                        <div id="courtCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+
+                    <!-- Reviewer -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>👤 Reviewed By</strong></h6>
+                        <div id="reviewerCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>✅ Status</strong></h6>
+                        <div id="statusCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <label style="margin-bottom: 0; cursor: pointer;">
+                                <input type="checkbox" value="Approve" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-success">Approve</span>
+                            </label>
+                            <label style="margin-bottom: 0; cursor: pointer;">
+                                <input type="checkbox" value="Review" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-info">Review</span>
+                            </label>
+                            <label style="margin-bottom: 0; cursor: pointer;">
+                                <input type="checkbox" value="Reject" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-danger">Reject</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Stage -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>🎯 Stage</strong></h6>
+                        <div id="stageCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>📅 Date</strong></h6>
+                        <input type="date" id="filterModalDate" class="form-control" placeholder="Filter by date">
+                    </div>
+
+                    <!-- Created By -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>👨‍💼 Created By</strong></h6>
+                        <div id="createdByCheckboxes" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript with search input -->
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="resetAllFilters()">
+                        <i class="bi bi-arrow-clockwise"></i> Reset All
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="applyFiltersFromModal()">
+                        <i class="bi bi-check-lg"></i> Apply Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // GLOBAL FILTER STATE (Admin Dashboard)
+        // ============================================================================
+        const filterState = {
+            appNum: [],
+            account: [],
+            court: [],
+            reviewer: [],
+            status: [],
+            stage: [],
+            date: ''
+        };
+
+        // ============================================================================
+        // ADMIN FILTER FUNCTIONS
+        // ============================================================================
+
+        function openFilterModal() {
+            loadFilterModalOptions();
+            const filterModal = new bootstrap.Modal(document.getElementById('filterModal'));
+            filterModal.show();
+        }
+
+        function loadFilterModalOptions() {
+            fetch('/api/filter-options')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        populateFilterModal(data.data);
+                    } else {
+                        console.error('Failed to load filter options:', data);
+                    }
+                })
+                .catch(error => console.error('Error loading filter options:', error));
+        }
+
+        function populateFilterModal(options) {
+            const createCheckboxes = (containerId, values, filterType) => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                container.innerHTML = '';
+                
+                if (!values || values.length === 0) {
+                    container.innerHTML = '<p style="color: #999; grid-column: 1/-1;">No data available</p>';
+                    return;
+                }
+                
+                // Create wrapper with search functionality
+                const wrapper = document.createElement('div');
+                
+                // Add search input
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'form-control form-control-sm';
+                searchInput.placeholder = 'Type to search...';
+                searchInput.style.marginBottom = '10px';
+                searchInput.style.fontSize = '13px';
+                
+                // Create checkboxes container
+                const checkboxContainer = document.createElement('div');
+                checkboxContainer.style.display = 'grid';
+                checkboxContainer.style.gridTemplateColumns = '1fr 1fr';
+                checkboxContainer.style.gap = '10px';
+                checkboxContainer.style.maxHeight = '200px';
+                checkboxContainer.style.overflowY = 'auto';
+                checkboxContainer.style.paddingRight = '5px';
+                
+                // Store all checkbox elements for filtering
+                const allCheckboxes = [];
+                
+                values.forEach(value => {
+                    if (!value) return;
+                    const label = document.createElement('label');
+                    label.style.marginBottom = '0';
+                    label.style.cursor = 'pointer';
+                    label.style.padding = '8px';
+                    label.style.borderRadius = '4px';
+                    label.style.display = 'flex';
+                    label.style.alignItems = 'center';
+                    label.style.transition = 'background-color 0.2s';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = value;
+                    checkbox.className = 'filter-checkbox';
+                    checkbox.setAttribute('data-filter-type', filterType);
+                    checkbox.style.marginRight = '8px';
+                    checkbox.style.cursor = 'pointer';
+                    checkbox.dataset.searchText = String(value).toLowerCase();
+                    
+                    if (filterState[filterType] && filterState[filterType].includes(value)) {
+                        checkbox.checked = true;
+                    }
+                    
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(String(value)));
+                    
+                    label.onmouseover = () => label.style.backgroundColor = '#e9ecef';
+                    label.onmouseout = () => label.style.backgroundColor = 'transparent';
+                    
+                    checkboxContainer.appendChild(label);
+                    allCheckboxes.push({ label, checkbox });
+                });
+                
+                // Add search functionality
+                searchInput.addEventListener('input', (e) => {
+                    const searchText = e.target.value.toLowerCase();
+                    allCheckboxes.forEach(({ label, checkbox }) => {
+                        const matches = checkbox.dataset.searchText.includes(searchText);
+                        label.style.display = matches ? 'flex' : 'none';
+                    });
+                });
+                
+                wrapper.appendChild(searchInput);
+                wrapper.appendChild(checkboxContainer);
+                container.appendChild(wrapper);
+            };
+
+            createCheckboxes('appNumCheckboxes', options.application_numbers, 'appNum');
+            createCheckboxes('accountCheckboxes', options.account_names, 'account');
+            createCheckboxes('courtCheckboxes', options.project_courts, 'court');
+            createCheckboxes('reviewerCheckboxes', options.reviewers, 'reviewer');
+            createCheckboxes('stageCheckboxes', options.stages, 'stage');
+            createCheckboxes('createdByCheckboxes', options.created_by_names, 'createdBy');
+            
+            if (filterState.date) {
+                document.getElementById('filterModalDate').value = filterState.date;
+            }
+        }
+
+        function applyFiltersFromModal() {
+            filterState.appNum = Array.from(document.querySelectorAll('#appNumCheckboxes input:checked')).map(cb => cb.value);
+            filterState.account = Array.from(document.querySelectorAll('#accountCheckboxes input:checked')).map(cb => cb.value);
+            filterState.court = Array.from(document.querySelectorAll('#courtCheckboxes input:checked')).map(cb => cb.value);
+            filterState.reviewer = Array.from(document.querySelectorAll('#reviewerCheckboxes input:checked')).map(cb => cb.value);
+            filterState.status = Array.from(document.querySelectorAll('#statusCheckboxes input:checked')).map(cb => cb.value);
+            filterState.stage = Array.from(document.querySelectorAll('#stageCheckboxes input:checked')).map(cb => cb.value);
+            filterState.date = document.getElementById('filterModalDate').value;
+
+            bootstrap.Modal.getInstance(document.getElementById('filterModal')).hide();
+            applyFiltersToTable();
+            updateFilterSummary();
+        }
+
+        function applyFiltersToTable() {
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            
+            table.querySelectorAll('tbody tr').forEach(row => {
+                const appNum = row.cells[1].textContent.toLowerCase();
+                const account = row.cells[2].textContent.toLowerCase();
+                const court = row.cells[3].textContent.toLowerCase();
+                const reviewer = row.cells[4].textContent.toLowerCase();
+                const status = row.cells[5].textContent.toLowerCase();
+                const stage = row.cells[6].textContent.toLowerCase();
+                const dateText = row.cells[8].textContent.toLowerCase();
+
+                const appMatch = filterState.appNum.length === 0 || filterState.appNum.some(v => appNum.includes(v.toLowerCase()));
+                const accountMatch = filterState.account.length === 0 || filterState.account.some(v => account.includes(v.toLowerCase()));
+                const courtMatch = filterState.court.length === 0 || filterState.court.some(v => court.includes(v.toLowerCase()));
+                const reviewerMatch = filterState.reviewer.length === 0 || filterState.reviewer.some(v => reviewer.includes(v.toLowerCase()));
+                const statusMatch = filterState.status.length === 0 || filterState.status.some(v => status.includes(v.toLowerCase()));
+                const stageMatch = filterState.stage.length === 0 || filterState.stage.some(v => stage.includes(v.toLowerCase()));
+                const dateMatch = !filterState.date || dateText.includes(filterState.date);
+
+                const allMatch = appMatch && accountMatch && courtMatch && reviewerMatch && statusMatch && stageMatch && dateMatch;
+                row.style.display = allMatch ? '' : 'none';
+            });
+            
+            updateStats();
+        }
+
+        function updateFilterSummary() {
+            const totalFilters = 
+                filterState.appNum.length + 
+                filterState.account.length + 
+                filterState.court.length + 
+                filterState.reviewer.length + 
+                filterState.status.length + 
+                filterState.stage.length + 
+                (filterState.date ? 1 : 0);
+            
+            const summaryBadge = document.getElementById('filterSummary');
+            if (totalFilters > 0) {
+                summaryBadge.style.display = 'inline-block';
+                document.getElementById('activeFilterCount').textContent = totalFilters;
+            } else {
+                summaryBadge.style.display = 'none';
+            }
+        }
+
+        function resetAllFilters() {
+            filterState.appNum = [];
+            filterState.account = [];
+            filterState.court = [];
+            filterState.reviewer = [];
+            filterState.status = [];
+            filterState.stage = [];
+            filterState.date = '';
+            
+            // Uncheck all checkboxes
+            document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('filterModalDate').value = '';
+            
+            applyFiltersToTable();
+            updateFilterSummary();
+        }
+
+        function resetFilters() {
+            // Legacy function for backward compatibility
+            resetAllFilters();
+            const table = document.getElementById('projectsTable');
+            if (table) {
+                table.querySelectorAll('tbody tr').forEach(row => row.style.display = '');
+            }
+        }
+
+        // QUICK FILTER FUNCTIONS
+        function applyQuickFilter(filterType, value) {
+            // Reset other filters first
+            resetAllFilters();
+            
+            // Apply the quick filter
+            if (filterType === 'status') {
+                filterState.status = [value];
+            } else if (filterType === 'stage') {
+                filterState.stage = [value];
+            }
+            
+            applyFiltersToTable();
+            updateFilterSummary();
+        }
+
+        function applyQuickSearchFilters() {
+            // Get all quick filter values
+            const quickAppNum = (document.getElementById('quickFilterAppNum').value || '').toLowerCase();
+            const quickCourt = (document.getElementById('quickFilterCourt').value || '').toLowerCase();
+            const quickReviewer = (document.getElementById('quickFilterReviewer').value || '').toLowerCase();
+            const quickStage = (document.getElementById('quickFilterStage').value || '').toLowerCase();
+            const quickDate = document.getElementById('quickFilterDate').value || '';
+            const quickCreatedBy = (document.getElementById('quickFilterCreatedBy').value || '').toLowerCase();
+            const quickStatus = (document.getElementById('quickFilterStatus').value || '').toLowerCase();
+
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            
+            table.querySelectorAll('tbody tr').forEach(row => {
+                const appNum = row.cells[1].textContent.toLowerCase();
+                const court = row.cells[3].textContent.toLowerCase();
+                const reviewer = row.cells[4].textContent.toLowerCase();
+                const status = row.cells[5].textContent.toLowerCase();
+                const stage = row.cells[6].textContent.toLowerCase();
+                const dateText = row.cells[8].textContent.toLowerCase();
+                const createdBy = row.cells[9].textContent.toLowerCase();
+
+                const appMatch = !quickAppNum || appNum.includes(quickAppNum);
+                const courtMatch = !quickCourt || court.includes(quickCourt);
+                const reviewerMatch = !quickReviewer || reviewer.includes(quickReviewer);
+                const statusMatch = !quickStatus || status.includes(quickStatus);
+                const stageMatch = !quickStage || stage.includes(quickStage);
+                const dateMatch = !quickDate || dateText.includes(quickDate);
+                const createdByMatch = !quickCreatedBy || createdBy.includes(quickCreatedBy);
+
+                const allMatch = appMatch && courtMatch && reviewerMatch && statusMatch && stageMatch && dateMatch && createdByMatch;
+                row.style.display = allMatch ? '' : 'none';
+            });
+            
+            updateStats();
+        }
+
+        function clearQuickFilters() {
+            // Clear quick search fields
+            document.getElementById('quickFilterAppNum').value = '';
+            document.getElementById('quickFilterCourt').value = '';
+            document.getElementById('quickFilterReviewer').value = '';
+            document.getElementById('quickFilterStage').value = '';
+            document.getElementById('quickFilterDate').value = '';
+            document.getElementById('quickFilterCreatedBy').value = '';
+            document.getElementById('quickFilterStatus').value = '';
+            
+            // Reset advanced filters
+            resetAllFilters();
+        }
+
+        function filterMyProjects() {
+            const filterAppNum = (document.getElementById('myFilterAppNum').value || '').toLowerCase();
+            const filterAccount = (document.getElementById('myFilterAccount').value || '').toLowerCase();
+            const filterCourt = (document.getElementById('myFilterCourt').value || '').toLowerCase();
+            const filterReviewer = (document.getElementById('myFilterReviewer').value || '').toLowerCase();
+            const filterStatus = (document.getElementById('myFilterStatus').value || '').toLowerCase();
+            const filterStage = (document.getElementById('myFilterStage').value || '').toLowerCase();
+            const filterTime = (document.getElementById('myFilterTime').value || '').toLowerCase();
+            const filterDate = document.getElementById('myFilterDate').value || '';
+            
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => {
+                const appNum = row.cells[0].textContent.toLowerCase();
+                const accountName = row.cells[1].textContent.toLowerCase();
+                const court = row.cells[2].textContent.toLowerCase();
+                const reviewer = row.cells[3].textContent.toLowerCase();
+                const status = row.cells[4].textContent.toLowerCase();
+                const stage = row.cells[5].textContent.toLowerCase();
+                const time = row.cells[6].textContent.toLowerCase();
+                const dateText = row.cells[7].textContent.toLowerCase();
+
+                const appMatch = !filterAppNum || appNum.includes(filterAppNum);
+                const accountMatch = !filterAccount || accountName.includes(filterAccount);
+                const courtMatch = !filterCourt || court.includes(filterCourt);
+                const reviewerMatch = !filterReviewer || reviewer.includes(filterReviewer);
+                const statusMatch = !filterStatus || status.includes(filterStatus);
+                const stageMatch = !filterStage || stage.includes(filterStage);
+                const timeMatch = !filterTime || time.includes(filterTime);
+                const dateMatch = !filterDate || dateText.includes(filterDate);
+
+                const allMatch = appMatch && accountMatch && courtMatch && reviewerMatch && statusMatch && stageMatch && timeMatch && dateMatch;
+                row.style.display = allMatch ? '' : 'none';
+            });
+        }
+
+        function resetMyFilters() {
+            document.getElementById('myFilterAppNum').value = '';
+            document.getElementById('myFilterAccount').value = '';
+            document.getElementById('myFilterCourt').value = '';
+            document.getElementById('myFilterReviewer').value = '';
+            document.getElementById('myFilterStatus').value = '';
+            document.getElementById('myFilterStage').value = '';
+            document.getElementById('myFilterTime').value = '';
+            document.getElementById('myFilterDate').value = '';
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => row.style.display = '');
+        }
+
+        // MY PROJECTS QUICK SEARCH FUNCTIONS
+        function applyMyQuickSearchFilters() {
+            const quickAppNum = (document.getElementById('myQuickFilterAppNum').value || '').toLowerCase();
+            const quickCourt = (document.getElementById('myQuickFilterCourt').value || '').toLowerCase();
+            const quickReviewer = (document.getElementById('myQuickFilterReviewer').value || '').toLowerCase();
+            const quickStage = (document.getElementById('myQuickFilterStage').value || '').toLowerCase();
+            const quickDate = document.getElementById('myQuickFilterDate').value || '';
+            const quickStatus = (document.getElementById('myQuickFilterStatus').value || '').toLowerCase();
+            
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            
+            table.querySelectorAll('tbody tr').forEach(row => {
+                const appNum = row.cells[0].textContent.toLowerCase().trim();
+                const court = row.cells[2].textContent.toLowerCase().trim();
+                const reviewer = row.cells[3].textContent.toLowerCase().trim();
+                // Get status from the span inside cell[4]
+                const statusSpan = row.cells[4].querySelector('span');
+                const status = (statusSpan ? statusSpan.textContent : row.cells[4].textContent).toLowerCase().trim();
+                // Get stage from the span inside cell[5]
+                const stageSpan = row.cells[5].querySelector('span');
+                const stage = (stageSpan ? stageSpan.textContent : row.cells[5].textContent).toLowerCase().trim();
+                const dateText = row.cells[7].textContent.toLowerCase().trim();
+
+                const appMatch = !quickAppNum || appNum.includes(quickAppNum);
+                const courtMatch = !quickCourt || court.includes(quickCourt) || court === '-';
+                const reviewerMatch = !quickReviewer || reviewer.includes(quickReviewer) || reviewer === '-';
+                const statusMatch = !quickStatus || status.includes(quickStatus);
+                const stageMatch = !quickStage || stage.includes(quickStage);
+                const dateMatch = !quickDate || dateText.includes(quickDate);
+
+                const allMatch = appMatch && courtMatch && reviewerMatch && statusMatch && stageMatch && dateMatch;
+                row.style.display = allMatch ? '' : 'none';
+            });
+        }
+
+        function clearMyQuickFilters() {
+            document.getElementById('myQuickFilterAppNum').value = '';
+            document.getElementById('myQuickFilterCourt').value = '';
+            document.getElementById('myQuickFilterReviewer').value = '';
+            document.getElementById('myQuickFilterStage').value = '';
+            document.getElementById('myQuickFilterDate').value = '';
+            document.getElementById('myQuickFilterStatus').value = '';
+            const table = document.getElementById('myProjectsTable');
+            if (!table) return;
+            table.querySelectorAll('tbody tr').forEach(row => row.style.display = '');
+        }
+
+        function toggleMyFilterPanel() {
+            const panel = document.getElementById('myFilterPanel');
+            if (!panel) return;
+            const icon = document.getElementById('myFilterToggleIcon');
+            panel.style.display = panel.style.display === 'none' ? '' : 'none';
+            if (icon) icon.style.transform = panel.style.display === 'none' ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        function loadTeamProjects() {
+            try {
+                console.log('Loading team projects...');
+                fetch('/api/get-team-projects')
+                    .then(r => {
+                        console.log('API response status:', r.status, r.statusText);
+                        if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+                        return r.json();
+                    })
+                    .then(data => {
+                        console.log('Team projects data received:', data);
+                        if (!data) {
+                            throw new Error('No response data from API');
+                        }
+                        if (!data.success) {
+                            throw new Error(data.error || 'API returned success: false');
+                        }
+                        if (!data.data) {
+                            throw new Error('No data array in API response');
+                        }
+                        if (!Array.isArray(data.data)) {
+                            throw new Error('API data is not an array: ' + typeof data.data);
+                        }
+                        
+                        console.log(`Successfully loaded ${data.data.length} team projects`);
+                        displayTeamProjects(data.data);
+                        populateTeamUserFilter(data.data);
+                        
+                        // Also populate team filter dropdowns
+                        populateTeamFilterDropdowns(data.data);
+                    })
+                    .catch(error => {
+                        console.error('Error loading team projects:', error);
+                        const container = document.getElementById('teamProjectsContainer');
+                        if (container) {
+                            container.innerHTML = `<div class="alert alert-danger">
+                                <strong>Error loading team projects:</strong><br/>
+                                ${escapeHtml(error.message)}<br/>
+                                <small>Check browser console (F12) for more details</small>
+                            </div>`;
+                        }
+                    });
+            } catch (error) {
+                console.error('Error in loadTeamProjects:', error);
+                const container = document.getElementById('teamProjectsContainer');
+                if (container) {
+                    container.innerHTML = `<div class="alert alert-danger">
+                        <strong>Error loading team projects:</strong><br/>
+                        ${escapeHtml(error.message)}
+                    </div>`;
+                }
+            }
+        }
+        
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        function populateTeamFilterDropdowns(projects) {
+            try {
+                if (!projects || !Array.isArray(projects) || projects.length === 0) {
+                    console.warn('No projects data to populate filter dropdowns');
+                    return;
+                }
+                
+                // Populate Court dropdown
+                const courtSelect = document.getElementById('teamFilterCourt');
+                if (courtSelect) {
+                    const courts = [...new Set(projects.map(p => p.project_court).filter(c => c))];
+                    courtSelect.innerHTML = '<option value="">-- All Courts --</option>';
+                    courts.sort().forEach(court => {
+                        courtSelect.innerHTML += `<option value="${court}">${court}</option>`;
+                    });
+                }
+                
+                // Populate Reviewer dropdown
+                const reviewerSelect = document.getElementById('teamFilterReviewer');
+                if (reviewerSelect) {
+                    const reviewers = [...new Set(projects.map(p => p.reviewer).filter(r => r))];
+                    reviewerSelect.innerHTML = '<option value="">-- All Reviewers --</option>';
+                    reviewers.sort().forEach(reviewer => {
+                        reviewerSelect.innerHTML += `<option value="${reviewer}">${reviewer}</option>`;
+                    });
+                }
+                
+                // Populate Stage dropdown
+                const stageSelect = document.getElementById('teamFilterStage');
+                if (stageSelect) {
+                    const stages = [...new Set(projects.map(p => p.stage).filter(s => s))];
+                    stageSelect.innerHTML = '<option value="">-- All Stages --</option>';
+                    stages.sort().forEach(stage => {
+                        stageSelect.innerHTML += `<option value="${stage}">${stage}</option>`;
+                    });
+                }
+                
+                // Populate Status dropdown
+                const statusSelect = document.getElementById('teamFilterStatus');
+                if (statusSelect) {
+                    const statuses = [...new Set(projects.map(p => p.status).filter(s => s))];
+                    statusSelect.innerHTML = '<option value="">-- All Statuses --</option>';
+                    statuses.sort().forEach(status => {
+                        statusSelect.innerHTML += `<option value="${status}">${status}</option>`;
+                    });
+                }
+                
+                // Populate Created By dropdown
+                const createdBySelect = document.getElementById('teamFilterCreatedBy');
+                if (createdBySelect) {
+                    const createdByNames = [...new Set(projects.map(p => p.created_by_name).filter(c => c))];
+                    createdBySelect.innerHTML = '<option value="">-- All Created By --</option>';
+                    createdByNames.sort().forEach(name => {
+                        createdBySelect.innerHTML += `<option value="${name}">${name}</option>`;
+                    });
+                }
+                
+                console.log('Team filter dropdowns populated successfully');
+            } catch (error) {
+                console.error('Error populating team filter dropdowns:', error);
+            }
+        }
+
+        function displayTeamProjects(projects, filterAppNum = '', filterAccount = '', filterCourt = '', filterReviewer = '', filterStatus = '', filterStage = '', filterTime = '', filterDate = '', filterCreatedBy = '') {
+            let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr>';
+            html += '<th>Application #</th><th>Account Name</th><th>Project Court</th><th>Reviewed By</th>';
+            html += '<th>Status</th><th>Stage</th><th>Total Time</th><th>Date</th><th>Created By</th></tr></thead><tbody>';
+
+            projects.forEach(log => {
+                const appNum = (log.application_number || '').toLowerCase();
+                const accountName = (log.account_name || '').toLowerCase();
+                const court = (log.project_court || '').toLowerCase();
+                const reviewer = (log.reviewer || '').toLowerCase();
+                const status = (log.status || '').toLowerCase();
+                const stage = (log.stage || '').toLowerCase();
+                const time = (log.total_time || '').toString().toLowerCase();
+                const dateText = (log.created_date || '').toLowerCase();
+                const createdBy = (log.created_by_name || '').toLowerCase();
+
+                const appMatch = !filterAppNum || appNum.includes(filterAppNum);
+                const accountMatch = !filterAccount || accountName.includes(filterAccount);
+                const courtMatch = !filterCourt || court.includes(filterCourt);
+                const reviewerMatch = !filterReviewer || reviewer.includes(filterReviewer);
+                const statusMatch = !filterStatus || status.includes(filterStatus);
+                const stageMatch = !filterStage || stage.includes(filterStage);
+                const timeMatch = !filterTime || time.includes(filterTime);
+                const dateMatch = !filterDate || dateText.includes(filterDate);
+                const createdByMatch = !filterCreatedBy || createdBy.includes(filterCreatedBy);
+
+                if (appMatch && accountMatch && courtMatch && reviewerMatch && statusMatch && stageMatch && timeMatch && dateMatch && createdByMatch) {
+                    let statusBadgeClass = log.status === 'Approve' ? 'badge-approve' : (log.status === 'Review' ? 'badge-review' : 'badge-reject');
+                    let stageBadgeHtml;
+                    if (log.stage === 'Completed') stageBadgeHtml = '<span class="badge" style="background-color: #0d6efd; color: white;">Completed</span>';
+                    else if (log.stage === 'InProgress') stageBadgeHtml = '<span class="badge badge-info">InProgress</span>';
+                    else if (log.stage === 'Started') stageBadgeHtml = '<span class="badge" style="background-color: #fd7e14; color: white;">Started</span>';
+                    else if (log.stage === 'Approve') stageBadgeHtml = '<span class="badge" style="background-color: #0d6efd; color: white;">Approve</span>';
+                    else if (log.stage === 'Review') stageBadgeHtml = '<span class="badge badge-info">Review</span>';
+                    else if (log.stage === 'Reject') stageBadgeHtml = '<span class="badge badge-danger">Reject</span>';
+                    else stageBadgeHtml = '<span class="badge badge-secondary">Unknown</span>';
+                    
+                    html += `<tr class="clickable-row" data-log-id="${log.id}" onclick="viewTeamLog(this.dataset.logId)">
+                        <td><strong>${log.application_number}</strong></td>
+                        <td>${log.account_name}</td>
+                        <td>${log.project_court || '-'}</td>
+                        <td>${log.reviewer || '-'}</td>
+                        <td><span class="badge-status ${statusBadgeClass}">${log.status}</span></td>
+                        <td>${stageBadgeHtml}</td>
+                        <td>${log.total_time || '-'} min</td>
+                        <td>${log.created_date}</td>
+                        <td>${log.created_by_name || '-'}</td>
+                    </tr>`;
+                }
+            });
+
+            html += '</tbody></table></div>';
+            document.getElementById('teamProjectsContainer').innerHTML = html;
+        }
+
+        function filterTeamProjects() {
+            const filterAppNum = (document.getElementById('teamFilterAppNum').value || '').toLowerCase();
+            const filterAccount = (document.getElementById('teamFilterAccount').value || '').toLowerCase();
+            const filterCourt = (document.getElementById('teamFilterCourt').value || '').toLowerCase();
+            const filterReviewer = (document.getElementById('teamFilterReviewer').value || '').toLowerCase();
+            const filterStatus = (document.getElementById('teamFilterStatus').value || '').toLowerCase();
+            const filterStage = (document.getElementById('teamFilterStage').value || '').toLowerCase();
+            const filterTime = (document.getElementById('teamFilterTime').value || '').toLowerCase();
+            const filterDate = document.getElementById('teamFilterDate').value || '';
+            const filterCreatedBy = (document.getElementById('teamFilterCreatedBy').value || '').toLowerCase();
+
+            fetch('/api/get-team-projects')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        displayTeamProjects(data.data, filterAppNum, filterAccount, filterCourt, filterReviewer, filterStatus, filterStage, filterTime, filterDate, filterCreatedBy);
+                    }
+                });
+        }
+
+        function resetTeamFilters() {
+            document.getElementById('teamFilterAppNum').value = '';
+            document.getElementById('teamFilterAccount').value = '';
+            document.getElementById('teamFilterCourt').value = '';
+            document.getElementById('teamFilterReviewer').value = '';
+            document.getElementById('teamFilterStatus').value = '';
+            document.getElementById('teamFilterStage').value = '';
+            document.getElementById('teamFilterTime').value = '';
+            document.getElementById('teamFilterDate').value = '';
+            document.getElementById('teamFilterCreatedBy').value = '';
+            loadTeamProjects();
+        }
+
+        // TEAM QUICK SEARCH FUNCTIONS
+        function applyTeamQuickSearchFilters() {
+            const quickAppNum = (document.getElementById('teamQuickFilterAppNum').value || '').toLowerCase();
+            const quickCourt = (document.getElementById('teamQuickFilterCourt').value || '').toLowerCase();
+            const quickReviewer = (document.getElementById('teamQuickFilterReviewer').value || '').toLowerCase();
+            const quickStage = (document.getElementById('teamQuickFilterStage').value || '').toLowerCase();
+            const quickDate = document.getElementById('teamQuickFilterDate').value || '';
+            const quickCreatedBy = (document.getElementById('teamQuickFilterCreatedBy').value || '').toLowerCase();
+            const quickStatus = (document.getElementById('teamQuickFilterStatus').value || '').toLowerCase();
+
+            fetch('/api/get-team-projects')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        filterTeamProjectsInPlace(data.data, quickAppNum, quickCourt, quickReviewer, quickStage, quickDate, quickCreatedBy, quickStatus);
+                    }
+                });
+        }
+
+        function filterTeamProjectsInPlace(projects, appNum, court, reviewer, stage, date, createdBy, status) {
+            const container = document.getElementById('teamProjectsContainer');
+            const filtered = projects.filter(project => {
+                // Use .includes() for partial matching on most fields
+                const appMatch = !appNum || String(project.application_number || '').toLowerCase().includes(appNum);
+                const courtMatch = !court || String(project.project_court || '').toLowerCase().includes(court);
+                const reviewerMatch = !reviewer || String(project.reviewer || '').toLowerCase().includes(reviewer);
+                const stageMatch = !stage || String(project.stage || '').toLowerCase().includes(stage);
+                const dateMatch = !date || String(project.created_date || '').includes(date);
+                const statusMatch = !status || String(project.status || '').toLowerCase().includes(status);
+                
+                // Use EXACT matching for created_by_name to avoid "Test User" matching "Test User1"
+                const createdByMatch = !createdBy || String(project.created_by_name || '').toLowerCase() === createdBy;
+                
+                return appMatch && courtMatch && reviewerMatch && stageMatch && dateMatch && createdByMatch && statusMatch;
+            });
+            
+            displayTeamProjects(filtered);
+        }
+
+        function clearTeamQuickFilters() {
+            document.getElementById('teamQuickFilterAppNum').value = '';
+            document.getElementById('teamQuickFilterCourt').value = '';
+            document.getElementById('teamQuickFilterReviewer').value = '';
+            document.getElementById('teamQuickFilterStage').value = '';
+            document.getElementById('teamQuickFilterDate').value = '';
+            document.getElementById('teamQuickFilterCreatedBy').value = '';
+            document.getElementById('teamQuickFilterStatus').value = '';
+            loadTeamProjects();
+        }
+
+        function toggleTeamFilterPanel() {
+            const panel = document.getElementById('teamFilterPanel');
+            const icon = document.getElementById('teamFilterToggleIcon');
+            panel.style.display = panel.style.display === 'none' ? '' : 'none';
+            icon.style.transform = panel.style.display === 'none' ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        function populateTeamUserFilter(projects) {
+            try {
+                // Validate projects data
+                if (!projects || !Array.isArray(projects) || projects.length === 0) {
+                    console.warn('No projects data to populate user filter');
+                    return;
+                }
+                
+                const select = document.getElementById('teamUserFilter');
+                if (!select) {
+                    console.warn('teamUserFilter element not found');
+                    return;
+                }
+                
+                const users = [...new Set(projects.map(p => p.created_by_name))].filter(u => u);
+                const currentValue = select.value || '';
+                select.innerHTML = '<option value="">Filter by User</option>';
+                users.forEach(user => {
+                    select.innerHTML += `<option value="${user}">${user}</option>`;
+                });
+                if (currentValue) {
+                    select.value = currentValue;
+                }
+            } catch (error) {
+                console.error('Error populating team user filter:', error);
+            }
+        }
+
+        function viewTeamLog(logId) {
+            fetch(`/api/get-team-project-detail/${logId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const modal = new bootstrap.Modal(document.getElementById('logDetailsModal'));
+                        modal.show();
+                        
+                        // Load lookup data for dropdowns
+                        fetch('/api/lookup-data')
+                            .then(r => r.json())
+                            .then(lookupData => {
+                                if (lookupData.success) {
+                                    // Check if user owns this team project
+                                    const currentUserId = parseInt(document.body.dataset.userId || '0');
+                                    const logOwnerId = data.data.created_by;
+                                    const isAdmin = document.body.dataset.userRole === 'admin';
+                                    
+                                    // Users can edit their own projects even in team dashboard
+                                    const canEdit = !isAdmin && (currentUserId === logOwnerId);
+                                    
+                                    displayLogDetails(data.data, canEdit, lookupData.data, isAdmin);
+                                } else {
+                                    displayLogDetails(data.data, false, {}, false);
+                                }
+                            });
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+
+        function viewLog(logId) {
+            if (!logId) return;
+            const modal = new bootstrap.Modal(document.getElementById('logDetailsModal'));
+            modal.show();
+            
+            fetch(`/api/get-log/${logId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        // Check if admin from dataset attribute
+                        const isAdmin = document.body.dataset.userRole === 'admin';
+                        
+                        // Load lookup data first
+                        fetch('/api/lookup-data')
+                            .then(r => r.json())
+                            .then(lookupData => {
+                                if (lookupData.success) {
+                                    // Determine edit permission: admin can edit all, users can edit their own
+                                    const currentUserId = parseInt(document.body.dataset.userId || '0');
+                                    const logOwnerId = data.data.created_by;
+                                    const canEdit = isAdmin || (currentUserId === logOwnerId);
+                                    
+                                    displayLogDetails(data.data, canEdit, lookupData.data, isAdmin);
+                                } else {
+                                    displayLogDetails(data.data, false, {}, isAdmin);
+                                }
+                            });
+                    } else {
+                        document.getElementById('logDetailsContent').innerHTML = 
+                            `<div class="alert alert-danger">Error: ${data.error}</div>`;
+                    }
+                });
+        }
+
+        function displayLogDetails(log, canEdit = false, lookupData = {}, isAdmin = false) {
+            // Determine stage badge
+            const isDraft = !log.end_time || log.end_time === 'None' || log.end_time === 'null' || log.end_time === null;
+            let stageBadge = '';
+            if (isDraft) {
+                stageBadge = '<span class="badge" style="background-color: #fd7e14; color: white; margin-left: 10px;">Started</span>';
+            } else {
+                stageBadge = '<span class="badge" style="background-color: #0d6efd; color: white; margin-left: 10px;">Completed</span>';
+            }
+            
+            // Update modal title with stage badge
+            document.getElementById('modalTitle').innerHTML = `Project Details ${stageBadge}`;
+            
+            // Build dropdown options
+            let courtOptions = '<option value="">-- Select Court --</option>';
+            if (lookupData.courts) {
+                lookupData.courts.forEach(court => {
+                    courtOptions += `<option value="${court.id}" ${court.id === log.project_court_id ? 'selected' : ''}>${court.name}</option>`;
+                });
+            }
+
+            let reviewerOptions = '<option value="">-- Select Reviewer --</option>';
+            if (lookupData.reviewers) {
+                lookupData.reviewers.forEach(reviewer => {
+                    reviewerOptions += `<option value="${reviewer.id}" ${reviewer.id === log.reviewer_id ? 'selected' : ''}>${reviewer.name}</option>`;
+                });
+            }
+
+            let statusOptions = '<option value="">-- Select Status --</option>';
+            if (lookupData.statuses) {
+                lookupData.statuses.forEach(status => {
+                    statusOptions += `<option value="${status.id}" ${status.id === log.project_status_id ? 'selected' : ''}>${status.name}</option>`;
+                });
+            }
+
+            // Time fields: only editable for admin
+            const timeReadonly = canEdit && isAdmin ? '' : 'readonly';
+
+            let html = `
+                <div style="padding: 20px;">
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Application Number:</strong></label>
+                            <input type="text" class="form-control" id="edit_application_number" value="${log.application_number}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Account Name:</strong></label>
+                            <input type="text" class="form-control" id="edit_account_name" value="${log.account_name}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Project Court:</strong></label>
+                            <select class="form-control" id="edit_project_court_id" ${canEdit ? '' : 'disabled'}>${courtOptions}</select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Reviewer:</strong></label>
+                            <select class="form-control" id="edit_reviewer_id" ${canEdit ? '' : 'disabled'}>${reviewerOptions}</select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Status:</strong></label>
+                            <select class="form-control" id="edit_project_status_id" ${canEdit ? '' : 'disabled'}>${statusOptions}</select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Completed Date:</strong></label>
+                            <input type="text" class="form-control" id="edit_completed_date" value="${log.completed_date}" readonly>
+                        </div>
+                    </div>
+
+                    <hr>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label><strong>Start Time:</strong></label>
+                            <input type="datetime-local" class="form-control" id="edit_start_time" value="${log.start_time}" ${timeReadonly}>
+                            <small class="text-muted">PST (12.5 hours behind IST)</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label><strong>End Time:</strong></label>
+                            <input type="datetime-local" class="form-control" id="edit_end_time" value="${log.end_time}" ${timeReadonly}>
+                            <small class="text-muted">PST (12.5 hours behind IST)</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label><strong>Total Time:</strong></label>
+                            <input type="text" class="form-control" id="edit_total_time" value="${log.total_time || ''} min" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Third Party Salesforce:</strong></label>
+                            <select class="form-control" id="edit_third_party" ${canEdit ? '' : 'disabled'}>
+                                <option value="NO" ${log.third_party_salesforce === 'NO' ? 'selected' : ''}>NO</option>
+                                <option value="YES" ${log.third_party_salesforce === 'YES' ? 'selected' : ''}>YES</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Partner Installer Account:</strong></label>
+                            <input type="text" class="form-control" id="edit_partner_account" value="${log.partner_installer_account || ''}" ${canEdit ? '' : 'readonly'}>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>New Learning:</strong></label>
+                            <select class="form-control" id="edit_new_learning" ${canEdit ? '' : 'disabled'}>
+                                <option value="No" ${!log.is_new_learning ? 'selected' : ''}>No</option>
+                                <option value="Yes" ${log.is_new_learning ? 'selected' : ''}>Yes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Created Date:</strong></label>
+                            <input type="text" class="form-control" id="edit_created_date" value="${log.created_date}" readonly>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Comments:</strong></label>
+                            <textarea class="form-control" id="edit_comments" rows="4" ${canEdit ? '' : 'readonly'}>${log.comments || ''}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Content:</strong></label>
+                            <textarea class="form-control" id="edit_content" rows="4" ${canEdit ? '' : 'readonly'}>${log.content || ''}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label><strong>Created By:</strong></label>
+                            <input type="text" class="form-control" id="edit_created_by" value="${log.created_by_name || ''}" readonly>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="edit_log_id" value="${log.id}">
+                </div>
+            `;
+            document.getElementById('logDetailsContent').innerHTML = html;
+
+            // Update modal footer with buttons
+            let footerHtml = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>';
+            
+            // Note: isDraft already defined above for the stage badge
+            
+            console.log('Project Status:', {
+                isDraft: isDraft,
+                end_time: log.end_time,
+                status: log.status,
+                canEdit: canEdit,
+                isAdmin: isAdmin
+            });
+            
+            if (canEdit && isAdmin) {
+                // Admin: Show Delete + Save + Submit ONLY if draft
+                let submitBtn = isDraft ? '<button type="button" class="btn btn-success" onclick="submitProjectFromModal()">Submit Entry</button>' : '';
+                
+                footerHtml = `
+                    <button type="button" class="btn btn-danger" onclick="deleteProjectFromModal()">Delete Project</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    ${submitBtn}
+                    <button type="button" class="btn btn-primary" onclick="saveProjectChanges()">Save Changes</button>
+                `;
+            } else if (canEdit && !isAdmin) {
+                // User editing own project: Show Save + Submit ONLY if draft
+                let submitBtn = isDraft ? '<button type="button" class="btn btn-success" onclick="submitProjectFromModal()">Submit Entry</button>' : '';
+                
+                footerHtml = `
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    ${submitBtn}
+                    <button type="button" class="btn btn-primary" onclick="saveProjectChanges()">Save Changes</button>
+                `;
+            }
+            document.getElementById('modalFooter').innerHTML = footerHtml;
+        }
+
+        function saveProjectChanges() {
+            const logId = document.getElementById('edit_log_id').value;
+            const updatedData = {
+                application_number: document.getElementById('edit_application_number').value,
+                account_name: document.getElementById('edit_account_name').value,
+                project_court_id: parseInt(document.getElementById('edit_project_court_id').value) || 0,
+                reviewer_id: parseInt(document.getElementById('edit_reviewer_id').value) || 0,
+                project_status_id: parseInt(document.getElementById('edit_project_status_id').value) || 0,
+                third_party_salesforce: document.getElementById('edit_third_party').value,
+                partner_installer_account: document.getElementById('edit_partner_account').value,
+                is_new_learning: document.getElementById('edit_new_learning').value === 'Yes',
+                comments: document.getElementById('edit_comments').value,
+                content: document.getElementById('edit_content').value
+            };
+
+            // Include time fields if they're not readonly (admin only)
+            const startTimeField = document.getElementById('edit_start_time');
+            const endTimeField = document.getElementById('edit_end_time');
+            
+            if (!startTimeField.hasAttribute('readonly')) {
+                updatedData.start_time = startTimeField.value;
+            }
+            if (!endTimeField.hasAttribute('readonly')) {
+                updatedData.end_time = endTimeField.value;
+            }
+
+            fetch(`/api/update-log/${logId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedData)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Project saved successfully');
+                    bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => {
+                alert('Error updating project: ' + err);
+            });
+        }
+
+        function submitProjectFromModal() {
+            const logId = document.getElementById('edit_log_id').value;
+            
+            if (confirm('Are you sure you want to submit this project entry?')) {
+                // Gather all project data for submission
+                const updatedData = {
+                    log_id: parseInt(logId),  // IMPORTANT: Pass log_id so submit-log will UPDATE, not INSERT
+                    completed_date: document.getElementById('edit_completed_date').value,
+                    application_number: document.getElementById('edit_application_number').value,
+                    account_name: document.getElementById('edit_account_name').value,
+                    project_court_id: parseInt(document.getElementById('edit_project_court_id').value) || 0,
+                    reviewer_id: parseInt(document.getElementById('edit_reviewer_id').value) || 0,
+                    project_status_id: parseInt(document.getElementById('edit_project_status_id').value) || 0,
+                    third_party_salesforce: document.getElementById('edit_third_party').value,
+                    partner_installer_account: document.getElementById('edit_partner_account').value,
+                    is_new_learning: document.getElementById('edit_new_learning').value === 'Yes',
+                    comments: document.getElementById('edit_comments').value,
+                    content: document.getElementById('edit_content').value
+                };
+
+                // ALWAYS include time fields - required for submission
+                const startTimeField = document.getElementById('edit_start_time');
+                const endTimeField = document.getElementById('edit_end_time');
+                
+                // Always include start_time - it's required
+                if (startTimeField) {
+                    updatedData.start_time = startTimeField.value;
+                }
+                
+                // Include end_time if available
+                if (endTimeField && endTimeField.value) {
+                    updatedData.end_time = endTimeField.value;
+                }
+
+                console.log('Submitting project with data:', updatedData);
+
+                // Call the submit endpoint
+                fetch('/api/submit-log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedData)
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Project submitted successfully');
+                        bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (data.error || 'Failed to submit'));
+                    }
+                })
+                .catch(err => {
+                    alert('Error submitting project: ' + err.message);
+                });
+            }
+        }
+
+        function deleteProjectFromModal() {
+            const logId = document.getElementById('edit_log_id').value;
+            if (confirm('Are you sure you want to delete this project?')) {
+                fetch(`/api/delete-log/${logId}`, {
+                    method: 'DELETE'
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Project deleted successfully');
+                        bootstrap.Modal.getInstance(document.getElementById('logDetailsModal')).hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => {
+                    alert('Error deleting project: ' + err);
+                });
+            }
+        }
+
+        function exportLogs() {
+            // Show export options modal
+            const modal = new bootstrap.Modal(document.getElementById('exportModal'));
+            modal.show();
+        }
+
+        function performExport() {
+            const format = document.getElementById('exportFormat').value;
+            const dateRange = document.getElementById('dateRange').value;
+            let startDate = null, endDate = null;
+            
+            if (dateRange === 'custom') {
+                startDate = document.getElementById('customStartDate').value;
+                endDate = document.getElementById('customEndDate').value;
+                
+                if (!startDate || !endDate) {
+                    alert('Please select both start and end dates for custom range');
+                    return;
+                }
+            }
+            
+            const exportData = {
+                format: format,
+                date_range: dateRange,
+                start_date: startDate,
+                end_date: endDate
+            };
+            
+            // Show loading indicator
+            document.getElementById('exportLoadingSpinner').style.display = 'inline-block';
+            document.getElementById('exportButton').disabled = true;
+            
+            fetch('/api/export-data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(exportData)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.blob().then(blob => {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        const ext = format === 'excel' ? 'xlsx' : 'csv';
+                        a.download = `project_logs_${new Date().toISOString().slice(0, 10)}.${ext}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        // Close modal and reset
+                        bootstrap.Modal.getInstance(document.getElementById('exportModal')).hide();
+                        document.getElementById('exportLoadingSpinner').style.display = 'none';
+                        document.getElementById('exportButton').disabled = false;
+                        alert('Export completed successfully!');
+                    });
+                } else {
+                    return response.json().then(data => {
+                        throw new Error(data.error || 'Export failed');
+                    });
+                }
+            })
+            .catch(error => {
+                alert('Export error: ' + error.message);
+                document.getElementById('exportLoadingSpinner').style.display = 'none';
+                document.getElementById('exportButton').disabled = false;
+            });
+        }
+
+        function onDateRangeChange() {
+            const dateRange = document.getElementById('dateRange').value;
+            const customDateDiv = document.getElementById('customDateDiv');
+            
+            if (dateRange === 'custom') {
+                customDateDiv.style.display = 'block';
+            } else {
+                customDateDiv.style.display = 'none';
+            }
+        }
+
+        function updateStats() {
+            const table = document.getElementById('projectsTable');
+            if (!table) return;
+            let visibleCount = 0, totalMinutes = 0, approvedCount = 0;
+            table.querySelectorAll('tbody tr').forEach(row => {
+                if (row.style.display !== 'none') {
+                    visibleCount++;
+                    let minutes = parseInt(row.cells[6].textContent) || 0;
+                    totalMinutes += minutes;
+                    if (row.cells[5].textContent.includes('Approve')) approvedCount++;
+                }
+            });
+            document.getElementById('total-entries').textContent = visibleCount;
+            document.getElementById('total-hours').textContent = (totalMinutes / 60).toFixed(1) + 'h';
+            document.getElementById('approved-count').textContent = approvedCount;
+        }
+
+        // BULK ACTION FUNCTIONS
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            const projectCheckboxes = document.querySelectorAll('.project-checkbox');
+            
+            projectCheckboxes.forEach(checkbox => {
+                const row = checkbox.closest('tr');
+                if (row && row.style.display !== 'none') {
+                    checkbox.checked = selectAllCheckbox.checked;
+                }
+            });
+            
+            updateBulkActionBar();
+        }
+
+        function updateBulkActionBar() {
+            const projectCheckboxes = document.querySelectorAll('.project-checkbox:checked');
+            const bulkActionsBar = document.getElementById('bulkActionsBar');
+            const selectedCount = document.getElementById('selectedCount');
+            
+            const checkedCount = projectCheckboxes.length;
+            
+            if (checkedCount > 0) {
+                bulkActionsBar.style.display = 'block';
+                selectedCount.textContent = checkedCount + ' selected';
+            } else {
+                bulkActionsBar.style.display = 'none';
+                document.getElementById('selectAllCheckbox').checked = false;
+            }
+        }
+
+        function clearSelection() {
+            document.querySelectorAll('.project-checkbox').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            document.getElementById('selectAllCheckbox').checked = false;
+            updateBulkActionBar();
+        }
+
+        function bulkDelete() {
+            const projectCheckboxes = document.querySelectorAll('.project-checkbox:checked');
+            const logIds = Array.from(projectCheckboxes).map(cb => {
+                const id = cb.getAttribute('data-log-id');
+                return parseInt(id);
+            });
+            
+            if (logIds.length === 0) {
+                alert('No projects selected');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete ${logIds.length} project(s)? This action cannot be undone.`)) {
+                return;
+            }
+            
+            // Send delete request to backend
+            fetch('/api/bulk-delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ ids: logIds })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    alert(`Successfully deleted ${data.deleted_count || logIds.length} project(s)`);
+                    // Reload the page to refresh the table
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || data.message || 'Failed to delete projects'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error deleting projects: ' + error.message);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load filter options from API
+            loadFilterOptions();
+            
+            const table = document.getElementById('projectsTable');
+            if (table) {
+                updateStats();
+            } else {
+                loadTeamProjects();
+            }
+        });
+
+        function loadFilterOptions() {
+            // Fetch filter options for My Projects (user's own projects only)
+            fetch('/api/filter-options')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        populateMyProjectsFilterDropdowns(data.data);
+                    }
+                })
+                .catch(error => console.error('Error loading My Projects filter options:', error));
+            
+            // Fetch filter options for Team Projects (all team members' projects)
+            fetch('/api/team-filter-options')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        populateTeamProjectsFilterDropdowns(data.data);
+                    }
+                })
+                .catch(error => console.error('Error loading Team Projects filter options:', error));
+        }
+
+        function populateTeamProjectsFilterDropdowns(options) {
+            // Populate Team Quick Search dropdowns - shows all team members who created projects
+            
+            // Court dropdown
+            const teamQuickCourtSelect = document.getElementById('teamQuickFilterCourt');
+            if (teamQuickCourtSelect && options.project_courts) {
+                options.project_courts.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    teamQuickCourtSelect.appendChild(option);
+                });
+            }
+
+            // Reviewer dropdown
+            const teamQuickReviewerSelect = document.getElementById('teamQuickFilterReviewer');
+            if (teamQuickReviewerSelect && options.reviewers) {
+                options.reviewers.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    teamQuickReviewerSelect.appendChild(option);
+                });
+            }
+
+            // Stage dropdown
+            const teamQuickStageSelect = document.getElementById('teamQuickFilterStage');
+            if (teamQuickStageSelect && options.stages) {
+                options.stages.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    teamQuickStageSelect.appendChild(option);
+                });
+            }
+
+            // Created By dropdown - shows ALL team members who have created projects
+            const teamQuickCreatedBySelect = document.getElementById('teamQuickFilterCreatedBy');
+            if (teamQuickCreatedBySelect && options.created_by_names) {
+                options.created_by_names.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    teamQuickCreatedBySelect.appendChild(option);
+                });
+            }
+
+            // Status dropdown for Team Quick Search
+            const teamQuickStatusSelect = document.getElementById('teamQuickFilterStatus');
+            if (teamQuickStatusSelect && options.statuses) {
+                options.statuses.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    teamQuickStatusSelect.appendChild(option);
+                });
+            }
+        }
+
+        function populateMyProjectsFilterDropdowns(options) {
+            // Populate filters for My Projects and Admin Dashboard
+            
+            // Admin Quick Search filters
+            // Court dropdown
+            const quickCourtSelect = document.getElementById('quickFilterCourt');
+            if (quickCourtSelect && options.project_courts) {
+                options.project_courts.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    quickCourtSelect.appendChild(option);
+                });
+            }
+
+            // Reviewer dropdown
+            const quickReviewerSelect = document.getElementById('quickFilterReviewer');
+            if (quickReviewerSelect && options.reviewers) {
+                options.reviewers.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    quickReviewerSelect.appendChild(option);
+                });
+            }
+
+            // Stage dropdown
+            const quickStageSelect = document.getElementById('quickFilterStage');
+            if (quickStageSelect && options.stages) {
+                options.stages.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    quickStageSelect.appendChild(option);
+                });
+            }
+
+            // Created By dropdown
+            const quickCreatedBySelect = document.getElementById('quickFilterCreatedBy');
+            if (quickCreatedBySelect && options.created_by_names) {
+                options.created_by_names.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    quickCreatedBySelect.appendChild(option);
+                });
+            }
+
+            // Status dropdown for Quick Search
+            const quickStatusSelect = document.getElementById('quickFilterStatus');
+            if (quickStatusSelect && options.statuses) {
+                options.statuses.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    quickStatusSelect.appendChild(option);
+                });
+            }
+
+            // Populate My Projects Stage filter
+            const myStageSelect = document.getElementById('myFilterStage');
+            if (myStageSelect && options.stages) {
+                options.stages.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myStageSelect.appendChild(option);
+                });
+            }
+
+            // Populate My Projects Court filter
+            const myCourtSelect = document.getElementById('myFilterCourt');
+            if (myCourtSelect && options.project_courts) {
+                options.project_courts.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myCourtSelect.appendChild(option);
+                });
+            }
+
+            // Populate My Projects Reviewed By filter
+            const myReviewerSelect = document.getElementById('myFilterReviewer');
+            if (myReviewerSelect && options.reviewers) {
+                options.reviewers.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myReviewerSelect.appendChild(option);
+                });
+            }
+
+            // Populate My Projects Quick Search dropdowns
+            // Court dropdown
+            const myQuickCourtSelect = document.getElementById('myQuickFilterCourt');
+            if (myQuickCourtSelect && options.project_courts) {
+                options.project_courts.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myQuickCourtSelect.appendChild(option);
+                });
+            }
+
+            // Reviewer dropdown
+            const myQuickReviewerSelect = document.getElementById('myQuickFilterReviewer');
+            if (myQuickReviewerSelect && options.reviewers) {
+                options.reviewers.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myQuickReviewerSelect.appendChild(option);
+                });
+            }
+
+            // Stage dropdown
+            const myQuickStageSelect = document.getElementById('myQuickFilterStage');
+            if (myQuickStageSelect && options.stages) {
+                options.stages.forEach(value => {
+                    let option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    myQuickStageSelect.appendChild(option);
+                });
+            }
+        }
+
+        function populateFilterDropdowns(options) {
+            // Legacy function - kept for backwards compatibility
+            populateMyProjectsFilterDropdowns(options);
+        }
+    </script>
+
+    <!-- Export Modal -->
+    <div class="modal fade" id="exportModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Export Project Logs</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="exportFormat" class="form-label"><strong>Export Format:</strong></label>
+                        <select class="form-select" id="exportFormat">
+                            <option value="excel">Excel (.xlsx)</option>
+                            <option value="csv">CSV (.csv)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="dateRange" class="form-label"><strong>Date Range:</strong></label>
+                        <select class="form-select" id="dateRange" onchange="onDateRangeChange()">
+                            <option value="all">All Records</option>
+                            <option value="month">This Month</option>
+                            <option value="last2months">Last 2 Months</option>
+                            <option value="6months">Last 6 Months</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+
+                    <div id="customDateDiv" style="display: none;" class="mb-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="customStartDate" class="form-label">Start Date:</label>
+                                <input type="date" class="form-control" id="customStartDate">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="customEndDate" class="form-label">End Date:</label>
+                                <input type="date" class="form-control" id="customEndDate">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>Note:</strong> The export will include all visible columns and filtered data based on your selection.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="exportButton" onclick="performExport()">
+                        <span id="exportLoadingSpinner" class="spinner-border spinner-border-sm me-2" style="display: none;"></span>
+                        Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Filter Modal -->
+    <div class="modal fade" id="filterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-funnel"></i> Advanced Filters</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                    <!-- Application Number -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>📋 Application Number</strong></h6>
+                        <div id="appNumCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 200px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Account Name -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>💼 Account Name</strong></h6>
+                        <div id="accountCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 200px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Project Court -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>⚖️ Project Court</strong></h6>
+                        <div id="courtCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 200px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Reviewer -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>👤 Reviewed By</strong></h6>
+                        <div id="reviewerCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 200px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>✅ Status</strong></h6>
+                        <div id="statusCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <label style="margin-bottom: 0;">
+                                <input type="checkbox" value="Approve" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-success">Approve</span>
+                            </label>
+                            <label style="margin-bottom: 0;">
+                                <input type="checkbox" value="Review" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-info">Review</span>
+                            </label>
+                            <label style="margin-bottom: 0;">
+                                <input type="checkbox" value="Reject" class="filter-checkbox" data-filter-type="status"> 
+                                <span class="badge bg-danger">Reject</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Stage -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>🎯 Stage</strong></h6>
+                        <div id="stageCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 150px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>📅 Date</strong></h6>
+                        <input type="date" id="filterModalDate" class="form-control" placeholder="Filter by date">
+                    </div>
+
+                    <!-- Created By -->
+                    <div class="mb-4">
+                        <h6 class="mb-3"><strong>👨‍💼 Created By</strong></h6>
+                        <div id="createdByCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 200px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="resetAllFilters()">
+                        <i class="bi bi-arrow-clockwise"></i> Reset All
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="applyFiltersFromModal()">
+                        <i class="bi bi-check-lg"></i> Apply Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# IE LOGS - Python Dependencies
+# Project Time Tracking Application
+
+Flask==2.3.3
+Werkzeug==2.3.7
+pyodbc==5.0.1
+python-dotenv==1.0.0
+requests==2.31.0
+pyad==0.6.0
+gunicorn==21.2.0
+pytz==2025.2
+openpyxl==3.1.5
+reportlab==4.0.9

@@ -1,0 +1,238 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                                                                           ║
+║        🔧 DEPLOY BUG FIXES - Copy-Paste Commands Ready 🔧                ║
+║                                                                           ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+📍 SERVER: 192.168.0.223
+👤 USERNAME: root
+📂 PROJECT: c:\Users\INKUMN\Desktop\VS\IE LOGS
+
+═══════════════════════════════════════════════════════════════════════════
+
+🐛 BUGS FIXED:
+  1. Save Draft button shows "Unknown error" → FIXED with better error handling
+  2. Total Time shows "-min" → FIXED with proper datetime parsing
+  3. Date/Time in IST instead of PST → FIXED with timezone conversion
+  4. Project Status field missing → VERIFIED (already exists and works)
+
+═══════════════════════════════════════════════════════════════════════════
+
+🚀 QUICK DEPLOYMENT (Copy and paste each command in PowerShell)
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 1️⃣: Navigate to Project Folder
+────────────────────────────────────────────────────────────────────────────
+
+cd "C:\Users\INKUMN\Desktop\VS\IE LOGS"
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 2️⃣: Backup Old Files
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "cd /var/www/ie_logs && sudo cp app.py app.py.backup.$(date +%s) && sudo cp templates/form.html templates/form.html.backup.$(date +%s)"
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 3️⃣: Stop Application
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "sudo systemctl stop ie-logs"
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 4️⃣: Copy Updated form.html
+────────────────────────────────────────────────────────────────────────────
+
+scp "C:\Users\INKUMN\Desktop\VS\IE LOGS\templates\form.html" root@192.168.0.223:/var/www/ie_logs/templates/
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 5️⃣: Copy Updated app.py
+────────────────────────────────────────────────────────────────────────────
+
+scp "C:\Users\INKUMN\Desktop\VS\IE LOGS\app.py" root@192.168.0.223:/var/www/ie_logs/
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 6️⃣: Verify Files Copied
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "ls -lah /var/www/ie_logs/app.py /var/www/ie_logs/templates/form.html"
+
+✅ Look for recent timestamps showing files were just copied
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 7️⃣: Start Application
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "sudo systemctl start ie-logs"
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 8️⃣: Check Application Status
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "sudo systemctl status ie-logs --no-pager"
+
+✅ Should show: active (running)
+
+═══════════════════════════════════════════════════════════════════════════
+
+STEP 9️⃣: View Application Logs (Check for errors)
+────────────────────────────────────────────────────────────────────────────
+
+ssh root@192.168.0.223 "sudo journalctl -u ie-logs -n 30 --no-pager"
+
+✅ Should show application started successfully
+
+═══════════════════════════════════════════════════════════════════════════
+
+🧪 TESTING - Verify All Fixes
+
+═══════════════════════════════════════════════════════════════════════════
+
+TEST 1️⃣: Test Save Draft Fix
+────────────────────────────────────────────────────────────────────────────
+
+1. Open browser: http://192.168.0.223
+2. Click "New Project Entry"
+3. Fill in Application # field (e.g., APP-001)
+4. Click yellow "Save Draft" button
+5. ✅ Should see SUCCESS message: "Draft saved successfully! Project ID: X"
+6. ❌ Should NOT see: "Error saving draft: Unknown error"
+7. Open browser DevTools (F12) → Console tab
+8. ✅ Should see console.log outputs showing sent data
+
+═══════════════════════════════════════════════════════════════════════════
+
+TEST 2️⃣: Test Total Time Calculation Fix
+────────────────────────────────────────────────────────────────────────────
+
+1. Open browser: http://192.168.0.223
+2. Click "New Project Entry"
+3. Set Start Time: 2:00 PM
+4. Set End Time: 5:30 PM
+5. Click outside End Time field (or press Tab)
+6. ✅ Should see Total Time: "3h 30m"
+7. ❌ Should NOT show: "-min" or blank
+
+═══════════════════════════════════════════════════════════════════════════
+
+TEST 3️⃣: Test PST Timezone Fix
+────────────────────────────────────────────────────────────────────────────
+
+1. Open browser: http://192.168.0.223
+2. Click "New Project Entry"
+3. Check "Completed Date" field
+4. ✅ Should show TODAY'S DATE in PST (not IST)
+5. Enter Application # and wait 1 second
+6. Check "Start Time" field (should auto-fill)
+7. ✅ Should show CURRENT TIME in PST format (YYYY-MM-DDTHH:mm)
+8. Example: 2025-11-10T09:30 (PST is UTC-8, so 9:30 AM PST = 5:30 PM UTC)
+
+═══════════════════════════════════════════════════════════════════════════
+
+TEST 4️⃣: Test Project Status Field
+────────────────────────────────────────────────────────────────────────────
+
+1. Open browser: http://192.168.0.223
+2. Click "New Project Entry"
+3. Scroll to "Project Details" section
+4. ✅ Should see "Project Status" dropdown field with * (required)
+5. Click dropdown
+6. ✅ Should show options like: Started, In Progress, Completed, etc.
+7. Select a status and submit entry
+8. Go to Dashboard
+9. ✅ Dashboard table should show Status column with your selected status
+
+═══════════════════════════════════════════════════════════════════════════
+
+📋 FILES CHANGED
+
+  File: templates/form.html
+  ├─ Enhanced saveFormDraft() with console logging
+  ├─ Fixed calculateTotalTime() for datetime-local parsing
+  ├─ Added PST timezone functions (setPSTDate, setStartTimeToNow)
+  ├─ Updated submitForm() for PST timezone
+  └─ Updated form initialization for PST
+
+  File: app.py
+  ├─ Added pytz import for timezone handling
+  ├─ Added PST timezone configuration and utility functions
+  ├─ Updated save_log() endpoint with better datetime parsing
+  ├─ Updated submit_log() endpoint with better datetime parsing
+  ├─ Added detailed logging for error debugging
+  └─ Added error traceback logging
+
+═══════════════════════════════════════════════════════════════════════════
+
+✅ SUCCESS CHECKLIST
+
+After all testing, verify:
+
+  ☐ Save Draft works - shows project saved
+  ☐ Total Time shows correct duration (e.g., "3h 30m")
+  ☐ Current date is in PST
+  ☐ Times are in PST format
+  ☐ Project Status dropdown visible and working
+  ☐ Dashboard shows all data correctly
+  ☐ No errors in browser console
+  ☐ No errors in server logs (journalctl)
+
+═══════════════════════════════════════════════════════════════════════════
+
+🆘 TROUBLESHOOTING
+
+Problem: Save Draft still shows "Unknown error"
+Solution:
+  1. Check browser console (F12 → Console)
+  2. Look for logged data and error message
+  3. Check server logs: ssh root@192.168.0.223 "sudo journalctl -u ie-logs -n 50"
+  4. Make sure Application # field is filled
+  5. Check if database is running
+
+Problem: Total Time still shows "-min"
+Solution:
+  1. Clear browser cache (Ctrl+Shift+Delete)
+  2. Reload page
+  3. Make sure both Start and End time are filled
+  4. Check browser console for "Error calculating time"
+  5. Try different times (e.g., 2:00 PM to 5:00 PM)
+
+Problem: Date still shows IST instead of PST
+Solution:
+  1. Close browser completely
+  2. Clear all browser cache
+  3. Reopen browser
+  4. Go to http://192.168.0.223
+  5. Check system timezone (should be set to PST if in PST region)
+
+Problem: Project Status not showing
+Solution:
+  1. Check browser DevTools Network tab
+  2. Look for /api/lookup-data request
+  3. Should return statuses in response
+  4. If empty, check database ProjectStatus table
+  5. SQL: SELECT * FROM ProjectStatus WHERE IsActive = 1
+
+═══════════════════════════════════════════════════════════════════════════
+
+📚 DETAILED DOCUMENTATION
+
+For more details about each fix, see: FIXES_APPLIED.md
+
+═══════════════════════════════════════════════════════════════════════════
+
+⏱️ ESTIMATED TIME: 5-10 minutes
+
+🎯 STATUS: ✅ READY TO DEPLOY
+
+═══════════════════════════════════════════════════════════════════════════
+
+Ready? Start with STEP 1️⃣ above!
+
+Copy each command, paste in PowerShell, press Enter, wait for output.

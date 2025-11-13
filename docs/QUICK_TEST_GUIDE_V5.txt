@@ -1,0 +1,170 @@
+# QUICK REFERENCE - V5 DEPLOYMENT FIXES
+
+## 6 MAIN ISSUES ADDRESSED
+
+### 1. NO MORE DUPLICATE ENTRIES ✅
+- **Before**: Save Draft + Submit = 2 entries in dashboard
+- **After**: Save + Submit = 1 entry (same entry updated)
+- **How**: submit_log() now UPDATEs existing entry when log_id is provided
+
+### 2. SUBMIT BUTTON NOW VISIBLE ✅
+- **Before**: Click project to edit → Submit button missing
+- **After**: Click project to edit → Submit button visible always
+- **How**: Modified dashboard modal to always show Submit button
+
+### 3. STAGE COLORS NOW CHANGE ✅
+- **Before**: All stages stayed white/grey
+- **After**: Started (green) → In Progress (yellow) → Completed (green)
+- **How**: Added updateProgressBasedOnFields() that triggers on field changes
+
+### 4. TOTAL TIME "-min" CALCULATION
+- **Status**: Code fixed, needs testing
+- **Test**: Start 2:00 PM, End 5:30 PM → Should show "3h 30m" NOT "-min"
+- **Debug**: Open F12 console to see calculation logs
+
+### 5. COMPLETED DATE IST→PST
+- **Status**: Code updated, needs verification
+- **Test**: If IST shows Nov 11 → PST should show Nov 10
+- **Note**: Depends on browser timezone settings
+
+### 6. ONE PROJECT = ONE DASHBOARD ENTRY ✅
+- **Before**: Multiple entries for same project
+- **After**: Always 1 entry per project (updated, not duplicated)
+- **How**: save-log creates entry, submit-log updates it (via UPDATE not INSERT)
+
+---
+
+## HOW TO TEST
+
+### Test #1: Duplicate Entry Fix (5 min)
+```
+1. Go to http://192.168.0.223:5000
+2. Fill out form with:
+   - Application #: "TEST001"
+   - Account Name: "My Test"
+3. Click "Save Draft"
+4. Go back to Dashboard
+5. Count: Should see 1 entry for TEST001
+6. Click on the entry
+7. Modal opens with Submit button VISIBLE ✅
+8. Make a small change (add to comments)
+9. Click "Submit Entry"
+10. Go back to Dashboard
+11. Count: Should STILL see 1 entry for TEST001 (same, updated)
+12. If you see 2 entries = BUG
+```
+
+### Test #2: Stage Colors (3 min)
+```
+1. Refresh form (Ctrl+F5)
+2. Look at top: All 3 stages should be WHITE
+3. Type in Application #: "APP123"
+   → "Started" stage should turn GREEN ✅
+4. Type in Account Name: "TestAccount"
+   → "In Progress" stage should turn YELLOW ✅
+5. Click "Submit Entry"
+   → All stages should turn GREEN ✅
+   → You should see "Project entry submitted successfully!"
+```
+
+### Test #3: Submit Button On Edit (2 min)
+```
+1. Dashboard: Click on any existing project
+2. Modal opens showing project details
+3. Look for "Submit Entry" button
+   → Should be VISIBLE (green button) ✅
+   → Should be clickable
+4. If button is missing = BUG
+```
+
+### Test #4: Total Time Calculation (3 min)
+```
+1. Open form
+2. Enter Start Time: 14:00 (2:00 PM)
+3. Enter End Time: 17:30 (5:30 PM)
+4. Check Total Time field: Should show "3h 30m"
+   → If it shows "-min" = BUG
+   → If it shows "210m" or "3h 30m" = OK
+5. Open Browser Console (F12)
+6. Should see calculation logs:
+   === CALCULATE TOTAL TIME ===
+   DIFF IN MINUTES: 210
+   RESULT: 3h 30m
+```
+
+### Test #5: One Entry Per Project (5 min)
+```
+1. Create Project A: Application "PROJ-A", Account "AcctA"
+2. Save as Draft
+3. Dashboard: Check count = 1
+4. Edit PROJ-A: Update Account Name to "AcctA-Updated"
+5. Save Changes
+6. Dashboard: Check count still = 1
+7. Edit PROJ-A again: Add Comments
+8. Click "Submit Entry"
+9. Dashboard: Check count still = 1 (SAME entry, updated)
+```
+
+---
+
+## SUCCESS CRITERIA
+
+- ✅ Only 1 entry per project in dashboard (no duplicates)
+- ✅ Submit button visible when editing projects
+- ✅ Stage colors change: white → green → yellow → green
+- ✅ Total time shows correct value (not "-min")
+- ✅ Completed date shows PST not IST
+
+---
+
+## IF ISSUES REMAIN
+
+### Issue: Still Seeing "-min" for Total Time
+**Check:**
+1. Is end_time field populated? (Should have a value like "17:30")
+2. Is end_time AFTER start_time? (Must be later time)
+3. Check browser console (F12) → Console tab
+4. Provide: Console output showing START/END/RESULT
+
+### Issue: Completed Date Still Shows IST
+**Check:**
+1. What is your browser timezone? (Settings → See if it's PST)
+2. What date does it show vs. what was expected?
+3. Is the difference 13 hours?
+4. Provide: Current date shown, expected date, timezone
+
+### Issue: Stage Colors Not Changing
+**Check:**
+1. Refresh page (Ctrl+F5) to clear cache
+2. Try filling form again
+3. Check browser console for errors
+4. If still white → cache issue or JavaScript error
+
+### Issue: Still Seeing Duplicate Entries
+**Check:**
+1. Are you clicking Save Draft multiple times?
+2. Or clicking Submit multiple times?
+3. Each should still create/update only 1 entry
+4. Refresh dashboard (Ctrl+F5) to see latest data
+
+---
+
+## DEPLOYMENT INFO
+
+**Server**: 192.168.0.223:5000
+**Status**: 🟢 Live
+**Service**: IE-LOGS
+**Restarted**: 2025-11-10 17:13 IST
+**Files Updated**: app.py, form.html, dashboard.html
+
+---
+
+## CONTACT FOR ISSUES
+
+If any test fails:
+1. Note which test failed
+2. Screenshot of the issue
+3. Browser console output (F12 → Console tab)
+4. What you expected vs. what you saw
+
+Send logs from: `/var/www/ie_logs/logs/error.log` if there are errors

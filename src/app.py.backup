@@ -1,0 +1,1662 @@
+"""
+IE LOGS - Project Time Tracking Application
+Flask Backend Application
+Author: Development Team
+Description: Web application for project tracking with automatic timestamps
+"""
+
+import os
+import sys
+from datetime import datetime
+from functools import wraps
+import json
+import requests
+import pytz
+
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
+import pyodbc
+from dotenv import load_dotenv
+import logging
+
+# Load environment variables
+load_dotenv()
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# ============================================================================
+# TIMEZONE CONFIGURATION
+# ============================================================================
+
+PST = pytz.timezone('America/Los_Angeles')
+IST = pytz.timezone('Asia/Kolkata')
+
+def convert_to_pst(dt):
+    """Convert datetime to PST timezone"""
+    if dt is None:
+        return None
+    if isinstance(dt, str):
+        dt = datetime.fromisoformat(dt)
+    if dt.tzinfo is None:
+        # Assume UTC if no timezone
+        dt = pytz.utc.localize(dt)
+    return dt.astimezone(PST)
+
+def get_pst_now():
+    """Get current time in PST"""
+    return datetime.now(PST).replace(tzinfo=None)
+
+def convert_ist_date_to_pst_string(db_date_value):
+    """Convert a date from database (IST) to PST format string"""
+    if not db_date_value:
+        return ''
+    try:
+        # If it's a datetime object from database
+        if not isinstance(db_date_value, str):
+            # Convert to string first
+            db_date_str = str(db_date_value).split(' ')[0]  # Get just the date part
+        else:
+            db_date_str = db_date_value.split(' ')[0] if ' ' in db_date_value else db_date_value
+        
+        logger.info(f"🔄 Converting IST date: {db_date_value} -> {db_date_str}")
+        
+        # Parse the date string
+        dt = datetime.strptime(db_date_str, '%Y-%m-%d')
+        
+        # Create a datetime at midnight IST
+        dt_ist = IST.localize(dt.replace(hour=0, minute=0, second=0))
+        
+        # Convert to PST
+        dt_pst = dt_ist.astimezone(PST)
+        
+        # Return as date string (the conversion will shift the date by up to 1 day)
+        result = dt_pst.strftime('%Y-%m-%d')
+        logger.info(f"✅ Converted to PST: {result} (IST: {dt_ist} -> PST: {dt_pst})")
+        return result
+    except Exception as e:
+        logger.error(f"❌ Could not convert date {db_date_value}: {str(e)}")
+        # Return just the date part if parsing fails
+        if isinstance(db_date_value, str):
+            return db_date_value.split(' ')[0]
+        return str(db_date_value)
+
+# Flask App Configuration
+app = Flask(__name__)
+app.secret_key = os.getenv('SECRET_KEY', 'your-secret-key-change-in-production')
+app.config['SESSION_PERMANENT'] = False
+app.config['SESSION_TYPE'] = 'filesystem'
+
+# ============================================================================
+# DATABASE CONNECTION CONFIGURATION
+# ============================================================================
+
+# SQL Server Connection String
+DB_CONFIG = {
+    'server': os.getenv('DB_SERVER', '192.168.1.201'),
+    'database': os.getenv('DB_NAME', 'IE_LOGS_DB'),
+    'username': os.getenv('DB_USER', 'kumaran'),
+    'password': os.getenv('DB_PASSWORD', 'kumaran@123'),
+    'driver': '{ODBC Driver 17 for SQL Server}'  # Make sure this driver is installed
+}
+
+def get_db_connection():
+    """Create and return database connection"""
+    try:
+        connection_string = (
+            f"Driver={DB_CONFIG['driver']};"
+            f"Server={DB_CONFIG['server']};"
+            f"Database={DB_CONFIG['database']};"
+            f"UID={DB_CONFIG['username']};"
+            f"PWD={DB_CONFIG['password']};"
+        )
+        conn = pyodbc.connect(connection_string)
+        return conn
+    except Exception as e:
+        logger.error(f"Database connection error: {str(e)}")
+        raise
+
+# ============================================================================
+# AUTHENTICATION & DOMAIN USER VALIDATION
+# ============================================================================
+
+def get_current_user_from_domain():
+    """Get current Windows domain user"""
+    try:
+        import getpass
+        username = getpass.getuser()
+        domain = os.getenv('USERDOMAIN', 'DOMAIN')
+        return f"{domain}\\{username}"
+    except:
+        return None
+
+def login_required(f):
+    """Decorator for routes that require login"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# ============================================================================
+# ROUTES - AUTHENTICATION
+# ============================================================================
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """User login route"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if not username or not password:
+            return render_template('login.html', error='Username and password required'), 400
+        
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # In production, use proper authentication
+            # This is a simple example - you should use AD/Domain auth
+            cursor.execute(
+                "SELECT UserID, FullName, DomainUsername FROM Users WHERE DomainUsername = ?",
+                (username,)
+            )
+            user = cursor.fetchone()
+            conn.close()
+            
+            if user:
+                session['user_id'] = user[0]
+                session['user_name'] = user[1]
+                session['username'] = user[2]
+                logger.info(f"User {username} logged in successfully")
+                return redirect(url_for('dashboard'))
+            else:
+                return render_template('login.html', error='Invalid credentials'), 401
+                
+        except Exception as e:
+            logger.error(f"Login error: {str(e)}")
+            return render_template('login.html', error='Database error'), 500
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    """User logout route"""
+    session.clear()
+    return redirect(url_for('login'))
+
+# ============================================================================
+# ROUTES - DASHBOARD & FORMS
+# ============================================================================
+
+@app.route('/')
+def index():
+    """Redirect to dashboard or login"""
+    if 'user_id' in session:
+        return redirect(url_for('dashboard'))
+    return redirect(url_for('login'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    """Main dashboard"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Determine user role
+        user_role = 'admin' if session.get('username') == 'admin' else 'user'
+        
+        # Get logs based on user role
+        if user_role == 'admin':
+            # Admin sees ALL logs from all users
+            cursor.execute("""
+                SELECT TOP 100
+                    pl.LogID,
+                    pl.CompletedDate,
+                    pl.ApplicationNumber,
+                    pl.AccountName,
+                    pc.CourtName,
+                    r.ReviewerName,
+                    ps.StatusName,
+                    CASE 
+                        WHEN pl.EndTime IS NULL THEN 'Started'
+                        WHEN ps.StatusName IN ('Approve', 'Completed') THEN 'Completed'
+                        WHEN ps.StatusName IN ('Review', 'InProgress') THEN 'InProgress'
+                        ELSE 'Started'
+                    END as StageName,
+                    pl.TotalTime,
+                    pl.CreatedDate,
+                    u.FullName as CreatedByName,
+                    pl.EndTime
+                FROM ProjectLogs pl
+                LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+                LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+                LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+                LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+                WHERE pl.IsDeleted = 0
+                ORDER BY pl.CreatedDate DESC
+            """)
+        else:
+            # Regular user sees only their own logs
+            cursor.execute("""
+                SELECT TOP 100
+                    pl.LogID,
+                    pl.CompletedDate,
+                    pl.ApplicationNumber,
+                    pl.AccountName,
+                    pc.CourtName,
+                    r.ReviewerName,
+                    ps.StatusName,
+                    CASE 
+                        WHEN pl.EndTime IS NULL THEN 'Started'
+                        WHEN ps.StatusName IN ('Approve', 'Completed') THEN 'Completed'
+                        WHEN ps.StatusName IN ('Review', 'InProgress') THEN 'InProgress'
+                        ELSE 'Started'
+                    END as StageName,
+                    pl.TotalTime,
+                    pl.CreatedDate,
+                    u.FullName as CreatedByName,
+                    pl.EndTime
+                FROM ProjectLogs pl
+                LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+                LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+                LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+                LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+                WHERE pl.CreatedBy = ? AND pl.IsDeleted = 0
+                ORDER BY pl.CreatedDate DESC
+            """, (session['user_id'],))
+        
+        logs = cursor.fetchall()
+        conn.close()
+        
+        # Debug: Log the data structure for non-admin users
+        if user_role != 'admin' and logs:
+            logger.info(f"User {session.get('user_name')} dashboard data: {len(logs)} logs, first log has {len(logs[0])} columns")
+            logger.info(f"First log row types: {[type(col).__name__ for col in logs[0]]}")
+            logger.info(f"First log row values: {logs[0]}")
+        
+        return render_template('dashboard.html', 
+                             user_id=session.get('user_id'),
+                             user_name=session.get('user_name'),
+                             user_role=user_role,
+                             logs=logs)
+    except Exception as e:
+        import traceback
+        error_details = str(e) + "\n" + traceback.format_exc()
+        logger.error(f"Dashboard error: {error_details}")
+        print(f"DASHBOARD ERROR: {error_details}", flush=True)
+        return render_template('error.html', error=f'Dashboard error: {str(e)}'), 500
+
+@app.route('/form')
+@login_required
+def form_page():
+    """Project entry form page - optionally load existing project for editing"""
+    # Determine user role: admin or user
+    user_role = 'admin' if session.get('username') == 'admin' else 'user'
+    
+    # Check if editing existing project
+    log_id = request.args.get('log_id')
+    is_edit = False
+    
+    if log_id:
+        # Verify user has permission to edit this project
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT ProjectStatusID, CreatedBy 
+                FROM ProjectLogs 
+                WHERE LogID = ?
+            """, (log_id,))
+            result = cursor.fetchone()
+            conn.close()
+            
+            if result:
+                project_status_id, created_by = result
+                is_edit = True
+                
+                # Regular users can only edit their own projects
+                if user_role != 'admin' and session['user_id'] != created_by:
+                    is_edit = False
+        except:
+            is_edit = False
+    
+    return render_template('form.html', 
+                         user_name=session.get('user_name'), 
+                         user_role=user_role,
+                         log_id=log_id,
+                         is_edit=is_edit)
+
+# ============================================================================
+# API ROUTES - DATA ENTRY
+# ============================================================================
+
+@app.route('/api/lookup-data', methods=['GET'])
+@login_required
+def get_lookup_data():
+    """Get all lookup data (dropdowns)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get Project Courts
+        cursor.execute("SELECT ProjectCourtID, CourtName FROM ProjectCourt WHERE IsActive = 1 ORDER BY CourtName")
+        courts = [{'id': row[0], 'name': row[1]} for row in cursor.fetchall()]
+        
+        # Get Reviewers
+        cursor.execute("SELECT ReviewerID, ReviewerName FROM Reviewers WHERE IsActive = 1 ORDER BY ReviewerName")
+        reviewers = [{'id': row[0], 'name': row[1]} for row in cursor.fetchall()]
+        
+        # Get Project Status
+        cursor.execute("SELECT StatusID, StatusName FROM ProjectStatus WHERE IsActive = 1 ORDER BY StatusName")
+        statuses = [{'id': row[0], 'name': row[1]} for row in cursor.fetchall()]
+        
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'data': {
+                'courts': courts,
+                'reviewers': reviewers,
+                'statuses': statuses
+            }
+        })
+    except Exception as e:
+        logger.error(f"Lookup data error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/submit-log', methods=['POST'])
+@login_required
+def submit_log():
+    """Submit project log - this should UPDATE an existing draft, not create a new entry"""
+    try:
+        data = request.get_json()
+        
+        # Check if this is an update (log_id provided) or new submission
+        log_id = data.get('log_id')
+        
+        if log_id:
+            # UPDATE existing draft entry instead of creating new
+            user_id = session.get('user_id')
+            
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # Verify ownership
+            cursor.execute("SELECT CreatedBy FROM ProjectLogs WHERE LogID = ?", (log_id,))
+            result = cursor.fetchone()
+            
+            if not result:
+                return jsonify({'success': False, 'error': 'Log not found'}), 404
+            
+            log_owner = result[0]
+            user_role = 'admin' if session.get('username') == 'admin' else 'user'
+            
+            # Only owner or admin can submit
+            if user_role != 'admin' and user_id != log_owner:
+                return jsonify({'success': False, 'error': 'You do not have permission to submit this log'}), 403
+            
+            # Parse times
+            start_time_str = data.get('start_time')
+            end_time_str = data.get('end_time')
+            
+            start_time = None
+            end_time = None
+            
+            try:
+                if start_time_str:
+                    if 'T' in str(start_time_str):
+                        start_time = datetime.fromisoformat(str(start_time_str))
+                    else:
+                        start_time = datetime.strptime(str(start_time_str), '%Y-%m-%d %H:%M:%S')
+                if end_time_str:
+                    if 'T' in str(end_time_str):
+                        end_time = datetime.fromisoformat(str(end_time_str))
+                    else:
+                        end_time = datetime.strptime(str(end_time_str), '%Y-%m-%d %H:%M:%S')
+            except Exception as e:
+                logger.warning(f"Could not parse times: {str(e)}")
+                end_time = get_pst_now()
+            
+            # If no end_time, use current time
+            if not end_time:
+                end_time = get_pst_now()
+            
+            # Calculate total time
+            total_minutes = None
+            if start_time and end_time:
+                time_diff = (end_time - start_time).total_seconds()
+                total_minutes = int(time_diff / 60) if time_diff >= 0 else 0
+                logger.info(f"Total time calculation: {time_diff}s = {total_minutes} minutes")
+            
+            # Parse completed date (ensure PST timezone)
+            completed_date = data.get('completed_date')
+            if completed_date:
+                try:
+                    completed_date = datetime.strptime(str(completed_date), '%Y-%m-%d').date()
+                except:
+                    completed_date = get_pst_now().date()
+            else:
+                completed_date = get_pst_now().date()
+            
+            # Get current time in PST for ModifiedDate
+            modified_date_pst = get_pst_now()
+            
+            # UPDATE the existing entry
+            cursor.execute("""
+                UPDATE ProjectLogs 
+                SET 
+                    ApplicationNumber = ?,
+                    AccountName = ?,
+                    ProjectCourtID = ?,
+                    ReviewerID = ?,
+                    ProjectStatusID = ?,
+                    StartTime = ?,
+                    EndTime = ?,
+                    TotalTime = ?,
+                    PartnerInstallerAccount = ?,
+                    ThirdPartySalesforce = ?,
+                    Comments = ?,
+                    Content = ?,
+                    IsNewLearning = ?,
+                    CompletedDate = ?,
+                    ModifiedDate = ?,
+                    ModifiedBy = ?
+                WHERE LogID = ?
+            """, (
+                data.get('application_number'),
+                data.get('account_name'),
+                data.get('project_court_id'),
+                data.get('reviewer_id'),
+                data.get('project_status_id'),
+                start_time,
+                end_time,
+                total_minutes,  # ADD TOTAL_TIME!
+                data.get('partner_installer_account', ''),
+                data.get('third_party_salesforce', 'NO'),
+                data.get('comments', ''),
+                data.get('content', ''),
+                1 if data.get('is_new_learning') else 0,
+                completed_date,
+                modified_date_pst,  # ModifiedDate in PST!
+                user_id,
+                log_id
+            ))
+            
+            conn.commit()
+            conn.close()
+            
+            logger.info(f"Project log {log_id} submitted (updated) by user {user_id}")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Project log submitted successfully',
+                'log_id': log_id,
+                'total_time_minutes': total_minutes
+            })
+        
+        else:
+            # NEW submission (called from form.html submit, not from dashboard modal)
+            # Validation
+            required_fields = ['completed_date', 'application_number', 'account_name', 
+                              'project_court_id', 'reviewer_id', 'project_status_id',
+                              'start_time']
+            
+            for field in required_fields:
+                if field not in data or not data[field]:
+                    return jsonify({'success': False, 'error': f'Missing field: {field}'}), 400
+            
+            # Parse start time
+            start_time_str = data.get('start_time')
+            try:
+                if 'T' in str(start_time_str):
+                    start_time = datetime.fromisoformat(str(start_time_str))
+                else:
+                    start_time = datetime.strptime(str(start_time_str), '%Y-%m-%d %H:%M:%S')
+            except:
+                start_time = get_pst_now()
+            
+            # If end_time not provided (admin submitting early), use current time
+            end_time_str = data.get('end_time')
+            if not end_time_str:
+                end_time = get_pst_now()
+            else:
+                try:
+                    if 'T' in str(end_time_str):
+                        end_time = datetime.fromisoformat(str(end_time_str))
+                    else:
+                        end_time = datetime.strptime(str(end_time_str), '%Y-%m-%d %H:%M:%S')
+                except:
+                    end_time = get_pst_now()
+            
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            
+            # Parse completed date
+            completed_date = data.get('completed_date')
+            if completed_date:
+                try:
+                    completed_date = datetime.strptime(str(completed_date), '%Y-%m-%d').date()
+                except:
+                    completed_date = None
+            
+            # Calculate total time (break time removed, always 0)
+            total_minutes = int((end_time - start_time).total_seconds() / 60)
+            
+            # Get current time in PST for CreatedDate
+            created_date_pst = get_pst_now()
+            
+            # Insert into database using direct INSERT (not stored procedure to avoid result set issues)
+            cursor.execute("""
+                INSERT INTO ProjectLogs 
+                (CompletedDate, ApplicationNumber, AccountName, ProjectCourtID, ReviewerID, 
+                 ProjectStatusID, StartTime, BreakTime, EndTime, TotalTime, PartnerInstallerAccount, 
+                 ThirdPartySalesforce, Comments, IsNewLearning, Content, CreatedBy, CreatedDate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                completed_date,
+                data['application_number'],
+                data['account_name'],
+                data['project_court_id'],
+                data['reviewer_id'],
+                data['project_status_id'],
+                start_time,
+                0,  # BreakTime is always 0 now (removed from form)
+                end_time,
+                total_minutes,  # ADD TOTAL_TIME!
+                data.get('partner_installer_account', ''),
+                data.get('third_party_salesforce', 'NO'),
+                data.get('comments', ''),
+                1 if data.get('is_new_learning') else 0,
+                data.get('content', ''),
+                session['user_id'],
+                created_date_pst  # CreatedDate in PST!
+            ))
+            
+            conn.commit()
+            
+            # Get the last inserted ID
+            cursor.execute("SELECT SCOPE_IDENTITY()")
+            result = cursor.fetchone()
+            log_id = result[0] if result else None
+            conn.close()
+            
+            logger.info(f"Project log {log_id} created by user {session['user_id']}")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Project log submitted successfully',
+                'project_id': log_id,
+                'log_id': log_id,
+                'total_time_minutes': total_minutes
+            })
+        
+    except Exception as e:
+        logger.error(f"Submit log error: {str(e)}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/save-log', methods=['POST'])
+@login_required
+def save_log():
+    """Save project log as draft (In Progress stage)"""
+    try:
+        data = request.get_json()
+        logger.info(f"Save log request data: {data}")
+        
+        # Validation - only Application # is required for draft
+        if 'application_number' not in data or not data['application_number']:
+            return jsonify({'success': False, 'error': 'Application # is required'}), 400
+        
+        # Track which defaults are used
+        defaults_used = []
+        
+        # Get database connection for lookups
+        conn_temp = get_db_connection()
+        cursor_temp = conn_temp.cursor()
+        
+        # ProjectCourtID is required - get first court if not provided
+        project_court_id = data.get('project_court_id')
+        if not project_court_id:
+            cursor_temp.execute("SELECT TOP 1 ProjectCourtID, CourtName FROM ProjectCourt WHERE IsActive = 1 ORDER BY CourtName")
+            result = cursor_temp.fetchone()
+            project_court_id = result[0] if result else 1
+            court_name = result[1] if result else 'Default Court'
+            defaults_used.append(f"Project Court set to '{court_name}'")
+            logger.info(f"Using default ProjectCourtID: {project_court_id}")
+        
+        # ReviewerID is required - get first reviewer if not provided
+        reviewer_id = data.get('reviewer_id')
+        if not reviewer_id:
+            cursor_temp.execute("SELECT TOP 1 ReviewerID, ReviewerName FROM Reviewers WHERE IsActive = 1 ORDER BY ReviewerName")
+            result = cursor_temp.fetchone()
+            reviewer_id = result[0] if result else 1
+            reviewer_name = result[1] if result else 'Default Reviewer'
+            defaults_used.append(f"Reviewer set to '{reviewer_name}'")
+            logger.info(f"Using default ReviewerID: {reviewer_id}")
+        
+        # ProjectStatusID is required - get first status if not provided
+        project_status_id = data.get('project_status_id')
+        if not project_status_id:
+            cursor_temp.execute("SELECT TOP 1 StatusID, StatusName FROM ProjectStatus WHERE IsActive = 1 ORDER BY StatusName")
+            result = cursor_temp.fetchone()
+            project_status_id = result[0] if result else 1
+            status_name = result[1] if result else 'Default Status'
+            defaults_used.append(f"Project Status set to '{status_name}'")
+            logger.info(f"Using default ProjectStatusID: {project_status_id}")
+        
+        # AccountName is required - use empty string if not provided
+        account_name = data.get('account_name', '')
+        if not account_name:
+            account_name = 'TBD'
+            defaults_used.append("Account Name set to 'TBD'")
+            logger.info(f"Using default AccountName: {account_name}")
+        
+        # CompletedDate is required - use today in PST if not provided
+        completed_date = data.get('completed_date')
+        if completed_date:
+            try:
+                completed_date = datetime.strptime(str(completed_date), '%Y-%m-%d').date()
+            except:
+                completed_date = get_pst_now().date()
+                logger.warning("Could not parse completed_date, using today in PST")
+        else:
+            completed_date = get_pst_now().date()
+            defaults_used.append(f"Completed Date set to today ({completed_date})")
+            logger.info(f"Using today as CompletedDate (PST): {completed_date}")
+        
+        conn_temp.close()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Parse start time - use current time if not provided
+        start_time = None
+        start_time_str = data.get('start_time')
+        if start_time_str:
+            try:
+                # Handle both ISO format and datetime-local format
+                if 'T' in str(start_time_str):
+                    start_time = datetime.fromisoformat(str(start_time_str))
+                else:
+                    start_time = datetime.strptime(str(start_time_str), '%Y-%m-%d %H:%M:%S')
+            except Exception as e:
+                logger.warning(f"Could not parse start time '{start_time_str}': {str(e)}, using now()")
+                start_time = get_pst_now()
+        else:
+            start_time = get_pst_now()
+        
+        # End time is optional for draft
+        end_time = None
+        end_time_str = data.get('end_time')
+        if end_time_str:
+            try:
+                if 'T' in str(end_time_str):
+                    end_time = datetime.fromisoformat(str(end_time_str))
+                else:
+                    end_time = datetime.strptime(str(end_time_str), '%Y-%m-%d %H:%M:%S')
+            except Exception as e:
+                logger.warning(f"Could not parse end time '{end_time_str}': {str(e)}")
+                end_time = None
+        
+        # Calculate total time if both start and end times exist
+        total_minutes = None
+        if end_time and start_time:
+            total_minutes = int((end_time - start_time).total_seconds() / 60)
+            logger.info(f"Total time calculation: {total_minutes} minutes")
+        
+        logger.info(f"Parsed times - start: {start_time}, end: {end_time}, completed_date: {completed_date}")
+        
+        # Get current time in PST for CreatedDate
+        created_date_pst = get_pst_now()
+        
+        # Insert into database as draft (BreakTime always 0)
+        cursor.execute("""
+            INSERT INTO ProjectLogs 
+            (CompletedDate, ApplicationNumber, AccountName, ProjectCourtID, ReviewerID, 
+             ProjectStatusID, StartTime, BreakTime, EndTime, PartnerInstallerAccount, 
+             ThirdPartySalesforce, Comments, IsNewLearning, Content, CreatedBy, CreatedDate)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            completed_date,  # NOW REQUIRED - uses default if not provided
+            data['application_number'],
+            account_name,  # NOW REQUIRED - uses 'TBD' if not provided
+            project_court_id,  # NOW REQUIRED - uses first court if not provided
+            reviewer_id,  # NOW REQUIRED - uses first reviewer if not provided
+            project_status_id,  # NOW REQUIRED - uses first status if not provided
+            start_time,
+            0,  # BreakTime always 0
+            end_time,
+            data.get('partner_installer_account', ''),
+            data.get('third_party_salesforce', 'NO'),
+            data.get('comments', ''),
+            1 if data.get('is_new_learning') else 0,
+            data.get('content', ''),
+            session['user_id'],
+            created_date_pst  # CreatedDate in PST!
+        ))
+        
+        conn.commit()
+        
+        # Get the last inserted ID
+        cursor.execute("SELECT SCOPE_IDENTITY()")
+        result = cursor.fetchone()
+        project_id = result[0] if result else None
+        conn.close()
+        
+        logger.info(f"Project log {project_id} saved as draft by user {session['user_id']}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Draft saved successfully',
+            'project_id': project_id,
+            'total_time_minutes': total_minutes,
+            'defaults_used': defaults_used
+        })
+        
+    except Exception as e:
+        logger.error(f"Save log error: {str(e)}", exc_info=True)
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/get-logs', methods=['GET'])
+@login_required
+def get_logs():
+    """Get project logs with filters"""
+    try:
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query
+        query = """
+            SELECT 
+                pl.LogID,
+                pl.CompletedDate,
+                pl.ApplicationNumber,
+                pl.AccountName,
+                pc.CourtName,
+                r.ReviewerName,
+                ps.StatusName,
+                pl.StartTime,
+                pl.EndTime,
+                pl.TotalTime,
+                pl.ThirdPartySalesforce,
+                pl.Comments,
+                pl.IsNewLearning
+            FROM ProjectLogs pl
+            LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+            LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+            LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+            WHERE pl.CreatedBy = ? AND pl.IsDeleted = 0
+        """
+        
+        params = [session['user_id']]
+        
+        if start_date:
+            query += " AND pl.CompletedDate >= ?"
+            params.append(start_date)
+        
+        if end_date:
+            query += " AND pl.CompletedDate <= ?"
+            params.append(end_date)
+        
+        query += " ORDER BY pl.CreatedDate DESC"
+        
+        cursor.execute(query, params)
+        logs = cursor.fetchall()
+        conn.close()
+        
+        logs_list = []
+        for log in logs:
+            logs_list.append({
+                'id': log[0],
+                'completed_date': convert_ist_date_to_pst_string(log[1]),
+                'application_number': log[2],
+                'account_name': log[3],
+                'project_court': log[4],
+                'reviewer': log[5],
+                'status': log[6],
+                'start_time': str(log[7]),
+                'end_time': str(log[8]),
+                'total_time': log[9],
+                'third_party_salesforce': log[10],
+                'comments': log[11],
+                'is_new_learning': log[12]
+            })
+        
+        return jsonify({'success': True, 'data': logs_list})
+        
+    except Exception as e:
+        logger.error(f"Get logs error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/get-log/<int:log_id>', methods=['GET'])
+@login_required
+def get_log_detail(log_id):
+    """Get detail of a specific log"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Determine user role
+        user_role = 'admin' if session.get('username') == 'admin' else 'user'
+        
+        # Get log details - admin can see all, user can only see their own
+        if user_role == 'admin':
+            cursor.execute("""
+                SELECT 
+                    pl.LogID,
+                    pl.CompletedDate,
+                    pl.ApplicationNumber,
+                    pl.AccountName,
+                    pc.CourtName,
+                    r.ReviewerName,
+                    ps.StatusName,
+                    pl.StartTime,
+                    pl.EndTime,
+                    pl.BreakTime,
+                    pl.TotalTime,
+                    pl.PartnerInstallerAccount,
+                    pl.ThirdPartySalesforce,
+                    pl.Comments,
+                    pl.Content,
+                    pl.IsNewLearning,
+                    u.FullName as CreatedByName,
+                    pl.CreatedDate,
+                    pl.CreatedBy,
+                    pl.ProjectCourtID,
+                    pl.ReviewerID,
+                    pl.ProjectStatusID
+                FROM ProjectLogs pl
+                LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+                LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+                LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+                LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+                WHERE pl.LogID = ? AND pl.IsDeleted = 0
+            """, (log_id,))
+        else:
+            cursor.execute("""
+                SELECT 
+                    pl.LogID,
+                    pl.CompletedDate,
+                    pl.ApplicationNumber,
+                    pl.AccountName,
+                    pc.CourtName,
+                    r.ReviewerName,
+                    ps.StatusName,
+                    pl.StartTime,
+                    pl.EndTime,
+                    pl.BreakTime,
+                    pl.TotalTime,
+                    pl.PartnerInstallerAccount,
+                    pl.ThirdPartySalesforce,
+                    pl.Comments,
+                    pl.Content,
+                    pl.IsNewLearning,
+                    u.FullName as CreatedByName,
+                    pl.CreatedDate,
+                    pl.CreatedBy,
+                    pl.ProjectCourtID,
+                    pl.ReviewerID,
+                    pl.ProjectStatusID
+                FROM ProjectLogs pl
+                LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+                LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+                LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+                LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+                WHERE pl.LogID = ? AND pl.CreatedBy = ? AND pl.IsDeleted = 0
+            """, (log_id, session['user_id']))
+        
+        log = cursor.fetchone()
+        conn.close()
+        
+        if not log:
+            return jsonify({'success': False, 'error': 'Log not found or access denied'}), 404
+        
+        log_detail = {
+            'id': log[0],
+            'completed_date': convert_ist_date_to_pst_string(log[1]),
+            'application_number': log[2],
+            'account_name': log[3],
+            'project_court': log[4],
+            'reviewer': log[5],
+            'status': log[6],
+            'start_time': str(log[7]),
+            'end_time': str(log[8]),
+            'break_time': log[9],
+            'total_time': log[10],
+            'partner_installer_account': log[11],
+            'third_party_salesforce': log[12],
+            'comments': log[13],
+            'content': log[14],
+            'is_new_learning': log[15],
+            'created_by_name': log[16],
+            'created_date': str(log[17]),
+            'created_by': log[18],
+            'project_court_id': log[19],
+            'reviewer_id': log[20],
+            'project_status_id': log[21]
+        }
+        
+        return jsonify({'success': True, 'data': log_detail})
+        
+    except Exception as e:
+        logger.error(f"Get log detail error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/get-team-projects', methods=['GET'])
+@login_required
+def get_team_projects():
+    """Get all team projects (for regular users to view all team members' projects)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get all projects except deleted ones
+        cursor.execute("""
+            SELECT 
+                pl.LogID,
+                pl.CompletedDate,
+                pl.ApplicationNumber,
+                pl.AccountName,
+                pc.CourtName,
+                r.ReviewerName,
+                ps.StatusName,
+                CASE 
+                    WHEN pl.EndTime IS NULL THEN 'Started'
+                    WHEN ps.StatusName IN ('Approve', 'Completed') THEN 'Completed'
+                    WHEN ps.StatusName IN ('Review', 'InProgress') THEN 'InProgress'
+                    ELSE 'Started'
+                END as StageName,
+                pl.TotalTime,
+                pl.CreatedDate,
+                u.FullName as CreatedByName,
+                pl.EndTime
+            FROM ProjectLogs pl
+            LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+            LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+            LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+            LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+            WHERE pl.IsDeleted = 0
+            ORDER BY pl.CreatedDate DESC
+        """)
+        
+        logs = cursor.fetchall()
+        conn.close()
+        
+        team_projects = []
+        for log in logs:
+            team_projects.append({
+                'id': log[0],
+                'completed_date': convert_ist_date_to_pst_string(log[1]),
+                'application_number': log[2],
+                'account_name': log[3],
+                'project_court': log[4],
+                'reviewer': log[5],
+                'status': log[6],
+                'stage': log[7],
+                'total_time': log[8],
+                'created_date': str(log[9]),
+                'created_by_name': log[10]
+            })
+        
+        return jsonify({'success': True, 'data': team_projects})
+        
+    except Exception as e:
+        logger.error(f"Get team projects error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/get-team-project-detail/<int:log_id>', methods=['GET'])
+@login_required
+def get_team_project_detail(log_id):
+    """Get detail of a team project (read-only for regular users)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get log details - anyone can view team projects
+        cursor.execute("""
+            SELECT 
+                pl.LogID,
+                pl.CompletedDate,
+                pl.ApplicationNumber,
+                pl.AccountName,
+                pc.CourtName,
+                r.ReviewerName,
+                ps.StatusName,
+                pl.StartTime,
+                pl.EndTime,
+                pl.BreakTime,
+                pl.TotalTime,
+                pl.PartnerInstallerAccount,
+                pl.ThirdPartySalesforce,
+                pl.Comments,
+                pl.Content,
+                pl.IsNewLearning,
+                u.FullName as CreatedByName,
+                pl.CreatedDate,
+                pl.ProjectCourtID,
+                pl.ReviewerID,
+                pl.ProjectStatusID,
+                pl.CreatedBy
+            FROM ProjectLogs pl
+            LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+            LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+            LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+            LEFT JOIN Users u ON pl.CreatedBy = u.UserID
+            WHERE pl.LogID = ? AND pl.IsDeleted = 0
+        """, (log_id,))
+        
+        log = cursor.fetchone()
+        conn.close()
+        
+        if not log:
+            return jsonify({'success': False, 'error': 'Project not found'}), 404
+        
+        log_detail = {
+            'id': log[0],
+            'completed_date': str(log[1]),
+            'application_number': log[2],
+            'account_name': log[3],
+            'project_court': log[4],
+            'reviewer': log[5],
+            'status': log[6],
+            'start_time': str(log[7]),
+            'end_time': str(log[8]),
+            'break_time': log[9],
+            'total_time': log[10],
+            'partner_installer_account': log[11],
+            'third_party_salesforce': log[12],
+            'comments': log[13],
+            'content': log[14],
+            'is_new_learning': log[15],
+            'created_by_name': log[16],
+            'created_date': str(log[17]),
+            'project_court_id': log[18],
+            'reviewer_id': log[19],
+            'project_status_id': log[20],
+            'created_by': log[21]
+        }
+        
+        return jsonify({'success': True, 'data': log_detail})
+        
+    except Exception as e:
+        logger.error(f"Get team project detail error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/delete-log/<int:log_id>', methods=['DELETE'])
+@login_required
+def delete_log(log_id):
+    """Delete a log (admin only)"""
+    try:
+        user_role = 'admin' if session.get('username') == 'admin' else 'user'
+        
+        # Only admin can delete
+        if user_role != 'admin':
+            return jsonify({'success': False, 'error': 'Only admins can delete logs'}), 403
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Soft delete - set IsDeleted = 1
+        cursor.execute("""
+            UPDATE ProjectLogs 
+            SET IsDeleted = 1, ModifiedDate = GETDATE()
+            WHERE LogID = ?
+        """, (log_id,))
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({'success': True, 'message': 'Log deleted successfully'})
+        
+    except Exception as e:
+        logger.error(f"Delete log error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/update-log/<int:log_id>', methods=['PUT'])
+@login_required
+def update_log(log_id):
+    """Update a log - admin can update any log including time fields, users can update their own except time fields"""
+    try:
+        user_role = 'admin' if session.get('username') == 'admin' else 'user'
+        user_id = session.get('user_id')
+        data = request.get_json()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Check log ownership
+        cursor.execute("SELECT CreatedBy FROM ProjectLogs WHERE LogID = ?", (log_id,))
+        result = cursor.fetchone()
+        
+        if not result:
+            return jsonify({'success': False, 'error': 'Log not found'}), 404
+        
+        log_owner = result[0]
+        
+        # Only admin or owner can update
+        if user_role != 'admin' and user_id != log_owner:
+            return jsonify({'success': False, 'error': 'You do not have permission to update this log'}), 403
+        
+        # Extract updateable fields with proper type conversion
+        application_number = data.get('application_number', '')
+        account_name = data.get('account_name', '')
+        project_court_id = int(data.get('project_court_id', 0)) if data.get('project_court_id') else None
+        reviewer_id = int(data.get('reviewer_id', 0)) if data.get('reviewer_id') else None
+        project_status_id = int(data.get('project_status_id', 0)) if data.get('project_status_id') else None
+        third_party_salesforce = data.get('third_party_salesforce', 'NO')
+        partner_installer_account = data.get('partner_installer_account', '')
+        is_new_learning = 1 if data.get('is_new_learning') in [True, 'true', 'Yes'] else 0
+        comments = data.get('comments', '')
+        content = data.get('content', '')
+        
+        # Admin can update time fields, users cannot
+        start_time = None
+        end_time = None
+        if user_role == 'admin':
+            start_time_str = data.get('start_time')
+            end_time_str = data.get('end_time')
+            if start_time_str:
+                try:
+                    start_time = datetime.fromisoformat(start_time_str) if isinstance(start_time_str, str) and 'T' in start_time_str else start_time_str
+                except:
+                    pass
+            if end_time_str:
+                try:
+                    end_time = datetime.fromisoformat(end_time_str) if isinstance(end_time_str, str) and 'T' in end_time_str else end_time_str
+                except:
+                    pass
+        
+        # Build update query - conditionally include time fields
+        if end_time:
+            update_query = """
+                UPDATE ProjectLogs 
+                SET 
+                    ApplicationNumber = ?,
+                    AccountName = ?,
+                    ProjectCourtID = ?,
+                    ReviewerID = ?,
+                    ProjectStatusID = ?,
+                    ThirdPartySalesforce = ?,
+                    PartnerInstallerAccount = ?,
+                    IsNewLearning = ?,
+                    Comments = ?,
+                    Content = ?,
+                    EndTime = ?,
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = ?
+                WHERE LogID = ?
+            """
+            params = (
+                application_number, account_name, project_court_id, reviewer_id, project_status_id,
+                third_party_salesforce, partner_installer_account, is_new_learning, comments, content,
+                end_time, user_id, log_id
+            )
+        elif user_role == 'admin' and start_time:
+            update_query = """
+                UPDATE ProjectLogs 
+                SET 
+                    ApplicationNumber = ?,
+                    AccountName = ?,
+                    ProjectCourtID = ?,
+                    ReviewerID = ?,
+                    ProjectStatusID = ?,
+                    ThirdPartySalesforce = ?,
+                    PartnerInstallerAccount = ?,
+                    IsNewLearning = ?,
+                    Comments = ?,
+                    Content = ?,
+                    StartTime = ?,
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = ?
+                WHERE LogID = ?
+            """
+            params = (
+                application_number, account_name, project_court_id, reviewer_id, project_status_id,
+                third_party_salesforce, partner_installer_account, is_new_learning, comments, content,
+                start_time, user_id, log_id
+            )
+        else:
+            update_query = """
+                UPDATE ProjectLogs 
+                SET 
+                    ApplicationNumber = ?,
+                    AccountName = ?,
+                    ProjectCourtID = ?,
+                    ReviewerID = ?,
+                    ProjectStatusID = ?,
+                    ThirdPartySalesforce = ?,
+                    PartnerInstallerAccount = ?,
+                    IsNewLearning = ?,
+                    Comments = ?,
+                    Content = ?,
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = ?
+                WHERE LogID = ?
+            """
+            params = (
+                application_number, account_name, project_court_id, reviewer_id, project_status_id,
+                third_party_salesforce, partner_installer_account, is_new_learning, comments, content,
+                user_id, log_id
+            )
+        
+        cursor.execute(update_query, params)
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({'success': True, 'message': 'Log updated successfully'})
+        
+    except Exception as e:
+        logger.error(f"Update log error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# API ROUTES - INTEGRATIONS (CRM, EXCEL, etc)
+# ============================================================================
+
+@app.route('/api/export-excel', methods=['POST'])
+@login_required
+def export_excel():
+    """Export logs to Excel format"""
+    try:
+        data = request.get_json()
+        log_ids = data.get('log_ids', [])
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get logs for export
+        placeholders = ','.join('?' * len(log_ids))
+        query = f"""
+            SELECT 
+                pl.LogID,
+                pl.CompletedDate,
+                pl.ApplicationNumber,
+                pl.AccountName,
+                pc.CourtName,
+                r.ReviewerName,
+                ps.StatusName,
+                pl.StartTime,
+                pl.BreakTime,
+                pl.EndTime,
+                pl.TotalTime,
+                pl.PartnerInstallerAccount,
+                pl.ThirdPartySalesforce,
+                pl.Comments,
+                pl.IsNewLearning,
+                pl.Content
+            FROM ProjectLogs pl
+            LEFT JOIN ProjectCourt pc ON pl.ProjectCourtID = pc.ProjectCourtID
+            LEFT JOIN Reviewers r ON pl.ReviewerID = r.ReviewerID
+            LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.StatusID
+            WHERE pl.LogID IN ({placeholders}) AND pl.IsDeleted = 0
+            ORDER BY pl.CompletedDate DESC
+        """
+        
+        cursor.execute(query, log_ids)
+        logs = cursor.fetchall()
+        conn.close()
+        
+        # Format for Excel export (CSV format)
+        excel_data = []
+        headers = [
+            'LogID', 'CompletedDate', 'ApplicationNumber', 'AccountName', 'ProjectCourt',
+            'ReviewedBy', 'Status', 'StartTime', 'BreakTime', 'EndTime', 'TotalTime',
+            'PartnerInstallerAccount', 'ThirdPartySalesforce', 'Comments', 'IsNewLearning', 'Content'
+        ]
+        excel_data.append(headers)
+        
+        for log in logs:
+            row = [str(val) if val is not None else '' for val in log]
+            excel_data.append(row)
+        
+        return jsonify({
+            'success': True,
+            'headers': headers,
+            'data': excel_data
+        })
+        
+    except Exception as e:
+        logger.error(f"Export Excel error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/push-to-crm', methods=['POST'])
+@login_required
+def push_to_crm():
+    """Push project log to CRM (placeholder for future integration)"""
+    try:
+        data = request.get_json()
+        log_id = data.get('log_id')
+        crm_endpoint = os.getenv('CRM_ENDPOINT')
+        crm_api_key = os.getenv('CRM_API_KEY')
+        
+        if not crm_endpoint or not crm_api_key:
+            return jsonify({
+                'success': False, 
+                'error': 'CRM endpoint not configured'
+            }), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get log details
+        cursor.execute("EXEC SP_GetProjectLogByID @LogID = ?", (log_id,))
+        log = cursor.fetchone()
+        
+        if not log:
+            return jsonify({'success': False, 'error': 'Log not found'}), 404
+        
+        # Prepare CRM payload
+        payload = {
+            'application_number': log[2],
+            'account_name': log[3],
+            'project_court': log[4],
+            'reviewer': log[5],
+            'status': log[6],
+            'start_time': str(log[7]),
+            'end_time': str(log[8]),
+            'total_time': log[9],
+            'comments': log[10]
+        }
+        
+        # Send to CRM
+        headers = {'Authorization': f'Bearer {crm_api_key}', 'Content-Type': 'application/json'}
+        response = requests.post(crm_endpoint, json=payload, headers=headers, timeout=10)
+        
+        # Log integration attempt
+        cursor.execute("""
+            INSERT INTO APIIntegrationLogs (ProjectLogID, IntegrationName, RequestData, ResponseData, HttpStatusCode)
+            VALUES (?, 'CRM', ?, ?, ?)
+        """, (log_id, json.dumps(payload), response.text, response.status_code))
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'success': response.status_code == 200,
+            'message': 'Pushed to CRM' if response.status_code == 200 else 'CRM push failed',
+            'crm_response': response.json() if response.status_code == 200 else None
+        })
+        
+    except Exception as e:
+        logger.error(f"CRM push error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# EXPORT FEATURES (ADMIN ONLY)
+# ============================================================================
+
+@app.route('/api/export-data', methods=['POST'])
+@require_login
+def export_data():
+    """Export project logs to Excel, CSV, or PDF format with date range filtering"""
+    try:
+        # Check if user is admin
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Verify admin user
+        cursor.execute("SELECT IsAdmin FROM Users WHERE UserID = ?", (user_id,))
+        result = cursor.fetchone()
+        if not result or not result[0]:
+            conn.close()
+            return jsonify({'success': False, 'error': 'Admin access required'}), 403
+        
+        # Get request parameters
+        data = request.json
+        export_format = data.get('format', 'excel')  # excel, csv, pdf
+        date_range = data.get('date_range', 'all')  # all, custom, month, last2months, 6months
+        start_date = data.get('start_date')
+        end_date = data.get('end_date')
+        
+        # Build WHERE clause based on date range
+        where_clause = "1=1"
+        params = []
+        
+        if date_range == 'custom' and start_date and end_date:
+            where_clause = "CAST(pl.CreatedDate AS DATE) BETWEEN ? AND ?"
+            params = [start_date, end_date]
+        elif date_range == 'month':
+            where_clause = "MONTH(pl.CreatedDate) = MONTH(GETDATE()) AND YEAR(pl.CreatedDate) = YEAR(GETDATE())"
+        elif date_range == 'last2months':
+            where_clause = "pl.CreatedDate >= DATEADD(MONTH, -2, GETDATE())"
+        elif date_range == '6months':
+            where_clause = "pl.CreatedDate >= DATEADD(MONTH, -6, GETDATE())"
+        
+        # Get data from database
+        query = f"""
+            SELECT 
+                pl.LogID,
+                pl.ApplicationNumber,
+                pl.AccountName,
+                c.CourtName as ProjectCourt,
+                u.UserName as Reviewer,
+                ps.StatusName as Status,
+                CASE 
+                    WHEN pl.EndTime IS NULL THEN 'Started'
+                    ELSE 'Completed'
+                END as Stage,
+                pl.StartTime,
+                pl.EndTime,
+                DATEDIFF(MINUTE, CAST(pl.StartTime AS DATETIME2), CAST(pl.EndTime AS DATETIME2)) as TotalMinutes,
+                pl.ThirdPartySalesforce,
+                pl.PartnerInstallerAccount,
+                pl.IsNewLearning,
+                pl.Comments,
+                pl.Content,
+                pl.CreatedDate,
+                cu.UserName as CreatedBy,
+                pl.CompletedDate
+            FROM ProjectLogs pl
+            LEFT JOIN Courts c ON pl.ProjectCourtID = c.CourtID
+            LEFT JOIN Users u ON pl.ReviewerID = u.UserID
+            LEFT JOIN ProjectStatus ps ON pl.ProjectStatusID = ps.ProjectStatusID
+            LEFT JOIN Users cu ON pl.CreatedBy = cu.UserID
+            WHERE {where_clause}
+            ORDER BY pl.CreatedDate DESC
+        """
+        
+        if params:
+            cursor.execute(query, params)
+        else:
+            cursor.execute(query)
+        
+        rows = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        
+        # Convert to list of dictionaries
+        data_list = []
+        for row in rows:
+            data_list.append(dict(zip(columns, row)))
+        
+        conn.close()
+        
+        # Format data for export
+        if export_format == 'excel':
+            return export_to_excel(data_list, columns)
+        elif export_format == 'csv':
+            return export_to_csv(data_list, columns)
+        elif export_format == 'pdf':
+            return export_to_pdf(data_list, columns)
+        else:
+            return jsonify({'success': False, 'error': 'Invalid export format'}), 400
+            
+    except Exception as e:
+        logger.error(f"Export error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+def export_to_excel(data_list, columns):
+    """Export data to Excel format"""
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from io import BytesIO
+        from flask import send_file
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Project Logs"
+        
+        # Header row with formatting
+        header_fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+        header_font = Font(bold=True, color="FFFFFF")
+        
+        for col_idx, col_name in enumerate(columns, 1):
+            cell = ws.cell(row=1, column=col_idx, value=col_name)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Data rows
+        for row_idx, row_data in enumerate(data_list, 2):
+            for col_idx, col_name in enumerate(columns, 1):
+                value = row_data.get(col_name, '')
+                cell = ws.cell(row=row_idx, column=col_idx, value=value)
+                cell.alignment = Alignment(horizontal="left", vertical="center")
+        
+        # Auto-adjust column width
+        for col_idx, col_name in enumerate(columns, 1):
+            ws.column_dimensions[ws.cell(row=1, column=col_idx).column_letter].width = 15
+        
+        # Save to BytesIO
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=f"project_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        )
+    except ImportError:
+        return jsonify({'success': False, 'error': 'openpyxl library not installed'}), 500
+
+def export_to_csv(data_list, columns):
+    """Export data to CSV format"""
+    try:
+        import csv
+        from io import StringIO
+        from flask import send_file
+        
+        output = StringIO()
+        writer = csv.DictWriter(output, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(data_list)
+        
+        output.seek(0)
+        output_bytes = output.getvalue().encode('utf-8')
+        
+        from io import BytesIO
+        return send_file(
+            BytesIO(output_bytes),
+            mimetype='text/csv',
+            as_attachment=True,
+            download_name=f"project_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+def export_to_pdf(data_list, columns):
+    """Export data to PDF format"""
+    try:
+        from reportlab.lib.pagesizes import letter, landscape
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import inch
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib import colors
+        from io import BytesIO
+        from flask import send_file
+        
+        # Create PDF document in landscape mode for better table fit
+        output = BytesIO()
+        pdf = SimpleDocTemplate(output, pagesize=landscape(letter), topMargin=0.5*inch, bottomMargin=0.5*inch)
+        
+        # Create table data
+        table_data = [columns]  # Header row
+        
+        for row in data_list:
+            table_data.append([row.get(col, '') for col in columns])
+        
+        # Create table with styling
+        table = Table(table_data, repeatRows=1)
+        
+        style = TableStyle([
+            # Header styling
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#366092')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            
+            # Data row styling
+            ('ALIGN', (0, 1), (-1, -1), 'LEFT'),
+            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 1), (-1, -1), 7),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 6),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F0F0F0')]),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ])
+        
+        table.setStyle(style)
+        
+        # Build PDF
+        title = Paragraph(f"Project Logs Export - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", 
+                         getSampleStyleSheet()['Heading1'])
+        pdf.build([title, Spacer(1, 0.3*inch), table])
+        
+        output.seek(0)
+        return send_file(
+            output,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f"project_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        )
+    except ImportError:
+        return jsonify({'success': False, 'error': 'reportlab library not installed'}), 500
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# ERROR HANDLERS
+# ============================================================================
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template('error.html', error='Page not found'), 404
+
+@app.errorhandler(500)
+def server_error(error):
+    logger.error(f"Server error: {str(error)}")
+    return render_template('error.html', error='Internal server error'), 500
+
+# ============================================================================
+# MAIN ENTRY POINT
+# ============================================================================
+
+if __name__ == '__main__':
+    # Test database connection
+    try:
+        conn = get_db_connection()
+        conn.close()
+        logger.info("Database connection successful")
+    except Exception as e:
+        logger.error(f"Failed to connect to database: {str(e)}")
+        sys.exit(1)
+    
+    # Run application
+    debug_mode = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
+    app.run(
+        host='0.0.0.0',
+        port=int(os.getenv('FLASK_PORT', 5000)),
+        debug=debug_mode
+    )
